@@ -1,0 +1,47 @@
+name: Treinar CLAUDIO
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      passos:
+        description: "Passos de treino"
+        default: "4000"
+permissions:
+  contents: write
+  actions: write
+jobs:
+  treinar:
+    # roda quando voce clica em "Run workflow" ou quando a mensagem do envio tem [treinar]
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[treinar]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: |
+          pip install numpy
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: python tools/gerar_dados.py
+      - run: python train/train.py --steps ${{ inputs.passos || '4000' }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: claudio-modelo
+          path: out/
+      - name: Colocar o modelo novo no app e compilar o APK
+        if: success()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cp out/claudio.bin app/src/main/assets/claudio.bin
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add app/src/main/assets/claudio.bin
+          git commit -m "Modelo novo treinado" || exit 0
+          git push
+          gh workflow run apk.yml

@@ -372,6 +372,27 @@ add("fallback", ["me indica um filme", "me dá uma receita de bolo", "como faço
                  "como aprender a programar?", "o que eu faço hoje?", "me recomenda um jogo"],
     FALLBACK, 220)
 
+# ------------------------------------------------------------------ v2: capitais ao contrario, correcoes, "que?"
+for pais, cap in CAPS[:23]:
+    for t in ["{c} é capital de qual país?", "de qual país {c} é a capital?", "{c} é a capital de onde?", "em que país fica {c}?"]:
+        POOL.append(("capital2", noisy(t.format(c=cap)), f"{cap} é a capital {pais}."))
+    for t in ["qual a capital de {c}?", "qual é a capital de {c}", "capital de {c}?"]:
+        for _ in range(2):
+            POOL.append(("capital3", noisy(t.format(c=cap)), f"{cap} é uma cidade, a capital {pais}. Quer saber a capital de algum país?"))
+add("errou", ["você errou", "tá errado", "errou", "isso tá errado", "errado", "não é isso", "você errou feio", "corrige aí",
+              "tá errado, corrige", "você errou feio. corrige aí", "resposta errada", "não era isso que eu perguntei"],
+    ["Desculpa, errei! Ainda sou um modelo pequeno. Pode repetir a pergunta que eu tento de novo?",
+     "Tem razão, errei. Pode perguntar de outro jeito que eu tento acertar?"], 120)
+PARES = [("Paris", "Paraíba"), ("Salvador", "Fortaleza"), ("Brasília", "Buenos Aires"), ("Tóquio", "Pequim"), ("Roma", "Lisboa"), ("Lima", "Londres")]
+for _ in range(120):
+    a, b = R.choice(PARES)
+    t = R.choice(["{a}, não {b}", "é {a}, não {b}", "{a} e não {b}", "{a} é na frança, não na {b}", "não é {b}, é {a}"])
+    POOL.append(("correcao", noisy(t.format(a=a, b=b)), R.choice(["Obrigado pela correção! Vou tentar acertar da próxima.", "Desculpa pelo erro e obrigado por avisar."])))
+add("que", ["que?", "que", "quê?", "oi?", "hein?", "hã", "o que?", "como?", "ahn?"],
+    ["Desculpa, não entendi. Pode explicar de outro jeito?", "Não entendi direito. Pode repetir de outra forma?"], 80)
+add("melhorIA", ["qual é a melhor ia do mundo?", "qual a melhor ia?", "qual ia é melhor?", "qual a melhor inteligência artificial?"],
+    ["Não sei dizer qual é a melhor. Eu sou pequeno e ainda estou aprendendo.", "Isso eu não sei responder. Sou um modelo pequeno."], 40)
+
 # ------------------------------------------------------------------ conversas montadas
 NOMES = ["Lucas", "Ana", "João", "Maria", "Pedro", "Gabi", "Caio", "Bia", "Rafa", "Davi", "Júlia", "Léo", "Sofia", "Enzo", "Lara"]
 

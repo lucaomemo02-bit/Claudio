@@ -38,6 +38,10 @@ object ClaudioEngine {
 
     /** msgs: lista de (role, texto) com role "user" ou "assistant"; a ultima precisa ser "user". */
     fun chat(msgs: List<Pair<String, String>>, maxNew: Int = 140): String {
+        if (msgs.isNotEmpty() && msgs.last().first == "user") {
+            val c = Calc.tryCalc(msgs.last().second)
+            if (c != null) return c
+        }
         val m = model ?: throw IllegalStateException(loadError ?: "Modelo ainda carregando")
         require(msgs.isNotEmpty() && msgs.last().first == "user") { "a ultima mensagem precisa ser do usuario" }
         val prompt = buildPrompt(msgs).toByteArray(Charsets.UTF_8)

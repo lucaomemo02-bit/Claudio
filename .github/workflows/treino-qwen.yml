@@ -1,0 +1,53 @@
+name: Treinar Qwen (CLAUDIO)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+concurrency:
+  group: treino-qwen
+  cancel-in-progress: false
+jobs:
+  qwen:
+    # roda quando a mensagem do envio tem [treino-qwen] ou pelo "Run workflow"
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[treino-qwen]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Instalar dependências
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install transformers==4.46.3 peft==0.13.2 accelerate sentencepiece gguf numpy
+      - name: Gerar exemplos base
+        run: python tools/gerar_dados.py
+      - name: Ajustar o Qwen (LoRA, CPU)
+        env:
+          EPOCHS: "1"
+          MAX_EX: "6000"
+        run: python train/qwen_train.py
+      - name: Compilar llama-quantize
+        run: |
+          git clone --depth 1 https://github.com/ggml-org/llama.cpp
+          cd llama.cpp && cmake -B build -DLLAMA_CURL=OFF && cmake --build build --config Release -j4 --target llama-quantize
+      - name: Converter para GGUF e reduzir para Q5_K_M
+        run: |
+          python llama.cpp/convert_hf_to_gguf.py out-qwen/merged --outfile claudio-qwen-f16.gguf --outtype f16
+          llama.cpp/build/bin/llama-quantize claudio-qwen-f16.gguf claudio-qwen-q5_k_m.gguf Q5_K_M
+      - uses: actions/upload-artifact@v4
+        with:
+          name: claudio-qwen
+          path: claudio-qwen-q5_k_m.gguf
+      - name: Publicar na aba Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create "qwen-${{ github.run_number }}" claudio-qwen-q5_k_m.gguf \
+            --title "CLAUDIO Qwen ${{ github.run_number }}" \
+            --notes "Modelo ajustado com os exemplos do CLAUDIO. Base: Qwen2.5-0.5B-Instruct, Apache 2.0, © Qwen (Alibaba Cloud)." \
+            --latest

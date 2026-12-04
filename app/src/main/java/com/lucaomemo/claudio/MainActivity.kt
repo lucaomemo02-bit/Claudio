@@ -198,11 +198,28 @@ class MainActivity : Activity() {
         bg.cornerRadius = dp(18).toFloat()
         bg.setColor(Color.parseColor(if (fromUser) "#3A3A3C" else "#1C1C1E"))
         tv.background = bg
+        val wrap = LinearLayout(this)
+        wrap.orientation = LinearLayout.VERTICAL
+        wrap.addView(tv, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+
+        val copy = TextView(this)
+        copy.text = "⧉ Copiar"
+        copy.textSize = 12f
+        copy.setTextColor(Color.GRAY)
+        copy.setPadding(dp(8), dp(4), dp(8), dp(2))
+        copy.setOnClickListener {
+            val t = tv.text.toString()
+            if (t == "...") toast("Aguarde a resposta") else copyToClip(t)
+        }
+        val clp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        clp.gravity = if (fromUser) Gravity.END else Gravity.START
+        wrap.addView(copy, clp)
+
         val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         lp.gravity = if (fromUser) Gravity.END else Gravity.START
         lp.topMargin = dp(8)
         if (fromUser) lp.marginStart = dp(48) else lp.marginEnd = dp(48)
-        chatBox.addView(tv, lp)
+        chatBox.addView(wrap, lp)
         scrollDown()
         return tv
     }

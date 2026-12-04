@@ -1,0 +1,3 @@
+Patch: assinatura fixa do APK, download direto em Releases e botao Copiar nas mensagens.
+Contem so os arquivos que mudaram (nunca o modelo claudio.bin).
+Envie com: bash ~/atualizar-claudio.sh "mensagem"

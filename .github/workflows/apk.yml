@@ -8,6 +8,8 @@ on:
       - "gradle.properties"
       - ".github/workflows/apk.yml"
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -26,3 +28,11 @@ jobs:
         with:
           name: claudio-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+      - name: Publicar o APK na aba Releases (download direto, sem zip)
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk claudio.apk
+          gh release create "v${{ github.run_number }}" claudio.apk --title "CLAUDIO v${{ github.run_number }}" --notes "APK automatico do build ${{ github.run_number }}" --latest

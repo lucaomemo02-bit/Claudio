@@ -415,6 +415,22 @@ class MainActivity : Activity() {
             .withEndAction { spinStep() }.start()
     }
 
+    // placeholder "..." pulsa enquanto a IA pensa
+    private fun pulse(tv: TextView) {
+        if (tv.text != "...") return
+        tv.animate().alpha(0.25f).setDuration(450).withEndAction {
+            tv.animate().alpha(1f).setDuration(450).withEndAction { pulse(tv) }.start()
+        }.start()
+    }
+
+    // a resposta aparece digitada, letra por letra
+    private fun typeOut(tv: TextView, full: String, from: Int = 0) {
+        if (from >= full.length) { tv.text = full; return }
+        val n = minOf(full.length, from + 2)
+        tv.text = full.substring(0, n)
+        tv.postDelayed({ typeOut(tv, full, n) }, 16)
+    }
+
     private fun updateStatus() {
         status.text = modelStatus + "  ·  " + current.title
     }
@@ -472,6 +488,16 @@ class MainActivity : Activity() {
         lp.topMargin = dp(8)
         if (fromUser) lp.marginStart = dp(48) else lp.marginEnd = dp(48)
         chatBox.addView(wrap, lp)
+        if (fromUser) {
+            // a mensagem sobe da barra de escrita e aparece
+            wrap.alpha = 0f
+            wrap.translationX = dp(30).toFloat()
+            wrap.translationY = dp(48).toFloat()
+            wrap.animate().alpha(1f).translationX(0f).translationY(0f)
+                .setDuration(280).setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+        } else if (msg == "...") {
+            pulse(tv)
+        }
         scrollDown()
         return tv
     }
@@ -540,6 +566,10 @@ class MainActivity : Activity() {
         fun line(t: String) {
             val tv = label(t, 15f, Color.WHITE)
             tv.setPadding(0, dp(10), 0, dp(4))
+            tv.alpha = 0f
+            tv.translationY = dp(8).toFloat()
+            tv.animate().alpha(1f).translationY(0f)
+                .setStartDelay(box.childCount * 140L).setDuration(320).start()
             box.addView(tv)
         }
         line("1. Pergunta lida: ${q.length} letras.")
@@ -705,7 +735,7 @@ class MainActivity : Activity() {
                     ChatStore.save(this, chats)
                 }
                 if (chat === current) {
-                    bot.text = reply
+                    typeOut(bot, reply)
                     (bot.parent as? LinearLayout)?.findViewWithTag<View>("acts")?.visibility = View.VISIBLE
                 }
                 busy = false

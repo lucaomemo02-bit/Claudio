@@ -132,7 +132,7 @@ class MainActivity : Activity() {
 
     // ------------------------------------------------------------ painel deslizante (conversas, chave, etc.)
 
-    private fun showSheet(title: String, body: View, back: (() -> Unit)? = null) {
+    private fun showSheet(title: String, body: View, light: Boolean = false, back: (() -> Unit)? = null) {
         sheet.removeAllViews()
         val top = LinearLayout(this)
         top.orientation = LinearLayout.HORIZONTAL
@@ -151,6 +151,8 @@ class MainActivity : Activity() {
         val sv = ScrollView(this)
         sv.addView(body)
         sheet.addView(sv, LinearLayout.LayoutParams(MATCH, 0, 1f))
+        sheet.background = rounded(if (light) "#FFFFFF" else "#1C1C1E", 24)
+        if (light) tintLight(sheet)
 
         if (!sheetOpen) {
             sheetOpen = true
@@ -159,6 +161,19 @@ class MainActivity : Activity() {
             dim.animate().alpha(1f).setDuration(200).start()
             sheet.translationY = sheetH()
             sheet.animate().translationY(0f).setDuration(260).start()
+        }
+    }
+
+    // deixa o painel branco com textos escuros, para ficar facil de ler
+    private fun tintLight(v: View) {
+        if (v is TextView) {
+            val c = v.currentTextColor
+            if (c == Color.WHITE || c == Color.LTGRAY) v.setTextColor(Color.parseColor("#111111"))
+            else if (c == Color.GRAY) v.setTextColor(Color.parseColor("#555555"))
+            if (v.isClickable) v.background = rounded("#E5E5EA", 14)
+        }
+        if (v is ViewGroup) {
+            for (i in 0 until v.childCount) tintLight(v.getChildAt(i))
         }
     }
 
@@ -872,7 +887,12 @@ class MainActivity : Activity() {
         ex.setTextIsSelectable(true)
         box.addView(ex)
 
-        showSheet("Configurações", box) { openChats() }
+        box.addView(label("Créditos", 14f, Color.LTGRAY))
+        box.addView(label("Modelo base: Qwen2.5-0.5B-Instruct, © Qwen (Alibaba Cloud). Licença Apache 2.0.", 12f, Color.GRAY))
+        box.addView(label("Fonte: huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF", 12f, Color.GRAY))
+        box.addView(label("O treino e o app do CLAUDIO são de lucaomemo02-bit.", 12f, Color.GRAY))
+
+        showSheet("Configurações", box, light = true) { openChats() }
     }
 
     private fun showTeach() {

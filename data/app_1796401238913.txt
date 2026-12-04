@@ -1,0 +1,150 @@
+Assunto: Geografia e capitais do Brasil.
+Usuário: qual é a capital do Ceará?
+CLAUDIO: A capital do Ceará é Fortaleza.
+Assunto: Geografia e capitais do Brasil.
+Usuário: e a capital de Minas Gerais?
+CLAUDIO: A capital de Minas Gerais é Belo Horizonte.
+Assunto: Geografia e capitais do Brasil.
+Usuário: qual é a capital do Paraná?
+CLAUDIO: A capital do Paraná é Curitiba.
+Assunto: Geografia e capitais do Brasil.
+Usuário: onde fica a capital de Pernambuco?
+CLAUDIO: A capital de Pernambuco é Recife, no litoral nordestino.
+Assunto: Geografia e capitais do Brasil.
+Usuário: qual é a capital do Rio Grande do Sul?
+CLAUDIO: A capital do Rio Grande do Sul é Porto Alegre.
+Assunto: Geografia e capitais do Brasil.
+Usuário: qual é a capital do Amazonas?
+CLAUDIO: A capital do Amazonas é Manaus.
+Assunto: Geografia e capitais do Brasil.
+Usuário: qual é a capital de Goiás?
+CLAUDIO: A capital de Goiás é Goiânia.
+Assunto: Geografia e capitais do Brasil.
+Usuário: qual é a capital do Maranhão?
+CLAUDIO: A capital do Maranhão é São Luís.
+Assunto: Geografia e capitais do Brasil.
+Usuário: qual é a capital de Santa Catarina?
+CLAUDIO: A capital de Santa Catarina é Florianópolis.
+Assunto: Geografia e capitais do Brasil.
+Usuário: qual é a capital de Mato Grosso do Sul?
+CLAUDIO: A capital de Mato Grosso do Sul é Campo Grande.
+Assunto: Matemática básica e operações.
+Usuário: quanto é 15 vezes 4?
+CLAUDIO: Quinze vezes quatro é igual a 60.
+Assunto: Matemática básica e operações.
+Usuário: quanto dá 144 dividido por 12?
+CLAUDIO: Cento e quarenta e quatro dividido por 12 é 12.
+Assunto: Matemática básica e operações.
+Usuário: qual é a raiz quadrada de 81?
+CLAUDIO: A raiz quadrada de 81 é 9.
+Assunto: Matemática básica e operações.
+Usuário: quanto é 25 por cento de 200?
+CLAUDIO: Vinte e cinco por cento de 200 é 50.
+Assunto: Matemática básica e operações.
+Usuário: quanto é 78 mais 45?
+CLAUDIO: Setenta e oito mais 45 resulta em 123.
+Assunto: Matemática básica e operações.
+Usuário: quanto é 100 menos 37?
+CLAUDIO: Cem menos 37 é igual a 63.
+Assunto: Matemática básica e operações.
+Usuário: quanto é 2 elevado à quarta potência?
+CLAUDIO: Dois elevado à quarta potência é 16.
+Assunto: Matemática básica e operações.
+Usuário: qual é o dobro de 35?
+CLAUDIO: O dobro de 35 é 70.
+Assunto: Matemática básica e operações.
+Usuário: qual é a metade de 90?
+CLAUDIO: A metade de 90 é 45.
+Assunto: Matemática básica e operações.
+Usuário: quanto é 9 vezes 9?
+CLAUDIO: Nove vezes nove é igual a 81.
+Assunto: Ciências e corpo humano.
+Usuário: qual órgão bombeia o sangue pelo corpo?
+CLAUDIO: O coração é o órgão responsável por bombear o sangue pelo corpo.
+Assunto: Ciências e corpo humano.
+Usuário: quantos ossos tem o corpo humano adulto?
+CLAUDIO: O corpo humano adulto possui cerca de 206 ossos.
+Assunto: Ciências e corpo humano.
+Usuário: qual é o maior órgão do corpo humano?
+CLAUDIO: A pele é o maior órgão do corpo humano.
+Assunto: Ciências e corpo humano.
+Usuário: para que servem os pulmões?
+CLAUDIO: Os pulmões realizam as trocas gasosas, absorvendo oxigênio e eliminando gás carbônico.
+Assunto: Ciências e corpo humano.
+Usuário: qual órgão filtra o sangue e produz urina?
+CLAUDIO: Os rins filtram o sangue e produzem a urina.
+Assunto: Ciências e corpo humano.
+Usuário: onde ocorre a maior parte da digestão?
+CLAUDIO: A maior parte da digestão e absorção de nutrientes ocorre no intestino delgado.
+Assunto: Ciências e corpo humano.
+Usuário: qual é a função dos glóbulos vermelhos?
+CLAUDIO: Os glóbulos vermelhos transportam oxigênio dos pulmões para os tecidos do corpo.
+Assunto: Ciências e corpo humano.
+Usuário: qual é o músculo principal da respiração?
+CLAUDIO: O diafragma é o principal músculo envolvido na respiração.
+Assunto: Ciências e corpo humano.
+Usuário: qual sentido depende da retina?
+CLAUDIO: A visão depende da retina para captar a luz e formar imagens.
+Assunto: Ciências e corpo humano.
+Usuário: onde fica a glândula tireoide?
+CLAUDIO: A tireoide fica na parte da frente do pescoço, logo abaixo do pomo de adão.
+Assunto: Astronomia e sistema solar.
+Usuário: qual é o planeta mais próximo do Sol?
+CLAUDIO: Mercúrio é o planeta mais próximo do Sol.
+Assunto: Astronomia e sistema solar.
+Usuário: qual é o maior planeta do sistema solar?
+CLAUDIO: Júpiter é o maior planeta do sistema solar.
+Assunto: Astronomia e sistema solar.
+Usuário: qual planeta é conhecido como planeta vermelho?
+CLAUDIO: Marte é conhecido como planeta vermelho por causa do óxido de ferro em sua superfície.
+Assunto: Astronomia e sistema solar.
+Usuário: qual planeta tem anéis visíveis mais famosos?
+CLAUDIO: Saturno é famoso por seus anéis grandes e brilhantes.
+Assunto: Astronomia e sistema solar.
+Usuário: a Terra gira em torno de si mesma em quanto tempo?
+CLAUDIO: A Terra leva cerca de 24 horas para completar uma volta em torno do próprio eixo.
+Assunto: Astronomia e sistema solar.
+Usuário: o que é um eclipse lunar?
+CLAUDIO: Um eclipse lunar ocorre quando a Terra fica entre o Sol e a Lua, projetando sombra sobre ela.
+Assunto: Astronomia e sistema solar.
+Usuário: quantos planetas existem no sistema solar?
+CLAUDIO: Existem oito planetas principais no sistema solar.
+Assunto: Astronomia e sistema solar.
+Usuário: qual é a estrela mais próxima da Terra?
+CLAUDIO: O Sol é a estrela mais próxima da Terra.
+Assunto: Astronomia e sistema solar.
+Usuário: qual é o satélite natural da Terra?
+CLAUDIO: O satélite natural da Terra é a Lua.
+Assunto: Astronomia e sistema solar.
+Usuário: qual planeta é mais quente, Mercúrio ou Vênus?
+CLAUDIO: Vênus é mais quente que Mercúrio por causa de sua atmosfera densa com efeito estufa intenso.
+Assunto: Língua portuguesa e gramática.
+Usuário: qual é o plural de cidadão?
+CLAUDIO: O plural de cidadão é cidadãos.
+Assunto: Língua portuguesa e gramática.
+Usuário: qual é o plural de papel?
+CLAUDIO: O plural de papel é papéis.
+Assunto: Língua portuguesa e gramática.
+Usuário: o que é um substantivo próprio?
+CLAUDIO: Substantivo próprio é a palavra que dá nome específico a seres, lugares ou instituições, com inicial maiúscula.
+Assunto: Língua portuguesa e gramática.
+Usuário: qual é o antônimo de rápido?
+CLAUDIO: O antônimo de rápido é lento.
+Assunto: Língua portuguesa e gramática.
+Usuário: qual é o sinônimo de começar?
+CLAUDIO: Um sinônimo comum de começar é iniciar.
+Assunto: Língua portuguesa e gramática.
+Usuário: quando se usa por que separado e sem acento?
+CLAUDIO: Usa-se por que separado e sem acento no início ou no meio de perguntas diretas ou indiretas.
+Assunto: Língua portuguesa e gramática.
+Usuário: o que faz um advérbio?
+CLAUDIO: O advérbio modifica um verbo, um adjetivo ou outro advérbio, indicando circunstâncias como modo, tempo ou lugar.
+Assunto: Língua portuguesa e gramática.
+Usuário: qual é o feminino de cavaleiro?
+CLAUDIO: O feminino de cavaleiro é amazona, quando se refere a quem monta a cavalo.
+Assunto: Língua portuguesa e gramática.
+Usuário: o que é uma palavra oxítona?
+CLAUDIO: Palavra oxítona é aquela cuja sílaba tônica é a última.
+Assunto: Língua portuguesa e gramática.
+Usuário: qual é a diferença entre mas e mais?
+CLAUDIO: Mas indica oposição ou ressalva, enquanto mais expressa ideia de quantidade ou acréscimo.

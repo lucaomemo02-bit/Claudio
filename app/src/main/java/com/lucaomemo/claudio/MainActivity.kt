@@ -173,6 +173,41 @@ class MainActivity : Activity() {
     }
 
     private var drawerOpen = false
+    private var tx0 = 0f
+    private var ty0 = 0f
+    private var swiped = false
+
+    // gesto global: esquerda -> direita abre as conversas; direita -> esquerda fecha
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+        when (ev.actionMasked) {
+            android.view.MotionEvent.ACTION_DOWN -> {
+                tx0 = ev.rawX
+                ty0 = ev.rawY
+                swiped = false
+            }
+            android.view.MotionEvent.ACTION_MOVE -> {
+                val dx = ev.rawX - tx0
+                val dy = ev.rawY - ty0
+                if (!swiped && Math.abs(dy) < dp(50)) {
+                    if (!drawerOpen && !sheetOpen && dx > dp(70)) {
+                        swiped = true
+                        openDrawerView()
+                        val cancel = android.view.MotionEvent.obtain(ev)
+                        cancel.action = android.view.MotionEvent.ACTION_CANCEL
+                        super.dispatchTouchEvent(cancel)
+                        cancel.recycle()
+                        return true
+                    }
+                    if (drawerOpen && dx < -dp(70)) {
+                        swiped = true
+                        closeDrawerView()
+                        return true
+                    }
+                }
+            }
+        }
+        return super.dispatchTouchEvent(ev)
+    }
     private lateinit var drawer: LinearLayout
 
     private fun drawerW(): Int = (resources.displayMetrics.widthPixels * 0.8f).toInt()
@@ -580,6 +615,16 @@ class MainActivity : Activity() {
             line("3. Resposta: gerada pelo modelo, letra por letra, até 140 letras. Saiu com ${reply.length} letras.")
         }
         line("4. Mensagens de hoje: ${Extras.usageToday(this)} de ${Extras.LIMIT}.")
+        if (q.isNotBlank()) {
+            box.addView(button("Pesquisar no Google") {
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW,
+                        Uri.parse("https://www.google.com/search?q=" + URLEncoder.encode(q, "UTF-8"))))
+                } catch (e: Exception) {
+                    flash("Não consegui abrir o navegador")
+                }
+            })
+        }
         showSheet("Resumo", box)
     }
 

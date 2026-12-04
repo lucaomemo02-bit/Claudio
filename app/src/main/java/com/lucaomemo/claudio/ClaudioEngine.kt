@@ -37,7 +37,7 @@ object ClaudioEngine {
     }
 
     /** msgs: lista de (role, texto) com role "user" ou "assistant"; a ultima precisa ser "user". */
-    fun chat(msgs: List<Pair<String, String>>, maxNew: Int = 140): String {
+    fun chat(msgs: List<Pair<String, String>>, maxNew: Int = 240): String {
         if (msgs.isNotEmpty() && msgs.last().first == "user") {
             val c = Calc.tryCalc(msgs.last().second)
             if (c != null) return c

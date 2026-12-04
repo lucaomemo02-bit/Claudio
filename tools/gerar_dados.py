@@ -393,6 +393,111 @@ add("que", ["que?", "que", "quê?", "oi?", "hein?", "hã", "o que?", "como?", "a
 add("melhorIA", ["qual é a melhor ia do mundo?", "qual a melhor ia?", "qual ia é melhor?", "qual a melhor inteligência artificial?"],
     ["Não sei dizer qual é a melhor. Eu sou pequeno e ainda estou aprendendo.", "Isso eu não sei responder. Sou um modelo pequeno."], 40)
 
+# ------------------------------------------------------------------ v3: palavras dificeis e explicacoes longas
+DEFS = {
+    "fotossíntese": "Fotossíntese é o processo em que as plantas usam a luz do sol, a água e o gás carbônico para produzir o próprio alimento. Nesse processo elas também liberam oxigênio.",
+    "ecossistema": "Ecossistema é um conjunto formado pelos seres vivos e pelo ambiente onde eles vivem. Os seres vivos se relacionam entre si e com o ambiente ao redor.",
+    "democracia": "Democracia é um sistema em que o poder vem do povo, geralmente escolhido por meio de votos. Os cidadãos participam das decisões, direta ou indiretamente.",
+    "economia": "Economia é a área que estuda como as pessoas produzem, trocam e consomem bens e serviços. Ela trata de dinheiro, preços e trabalho.",
+    "inflação": "Inflação é o aumento contínuo dos preços. Quando ela sobe, o mesmo dinheiro compra menos coisas.",
+    "algoritmo": "Algoritmo é uma sequência de passos bem definidos para resolver um problema. Um programa de computador é feito de algoritmos.",
+    "variável": "Variável é um espaço que guarda um valor, e esse valor pode mudar durante o programa. Na matemática, é uma letra que representa um número desconhecido.",
+    "hipótese": "Hipótese é uma explicação provisória para um fato, que ainda precisa ser testada. Depois de testada, ela pode ser confirmada ou descartada.",
+    "metabolismo": "Metabolismo é o conjunto de reações químicas que acontecem dentro dos seres vivos. Essas reações transformam o alimento em energia.",
+    "biodiversidade": "Biodiversidade é a variedade de seres vivos em um lugar, de plantas, animais, fungos e microrganismos. Quanto maior, mais equilibrado costuma ser o ambiente.",
+    "gravidade": "Gravidade é a força que atrai os corpos uns para os outros. Na Terra, ela puxa tudo para o centro do planeta.",
+    "energia": "Energia é a capacidade de realizar trabalho ou de provocar mudanças. Ela pode ser térmica, elétrica, química ou luminosa, por exemplo.",
+    "célula": "Célula é a menor unidade de um ser vivo capaz de viver sozinha. Os seres humanos são formados por bilhões de células.",
+    "vírus": "Vírus é um agente muito pequeno que só se multiplica dentro de outras células. Ele não é considerado um ser vivo completo.",
+    "bactéria": "Bactéria é um ser vivo formado por uma única célula. Algumas são úteis, como as do intestino, e outras causam doenças.",
+    "sociedade": "Sociedade é um grupo de pessoas que vivem juntas, seguem regras e dividem responsabilidades. Ela pode ser pequena, como uma família, ou grande, como um país.",
+    "cidadania": "Cidadania é o conjunto de direitos e deveres de uma pessoa dentro de um país. Votar e respeitar as leis são exemplos de cidadania.",
+    "literatura": "Literatura é a arte de criar histórias, poemas e textos com palavras. Ela expressa ideias, sentimentos e visões de mundo.",
+    "metáfora": "Metáfora é uma figura de linguagem que compara duas coisas sem usar a palavra como. Por exemplo: ela é um sol, quer dizer que ela ilumina a vida das pessoas.",
+    "ironia": "Ironia é dizer o contrário do que se quer dizer, geralmente para criticar ou brincar. O tom da voz costuma deixar isso claro.",
+    "hiperbole": "Hipérbole é um exagero usado para dar ênfase, como dizer que estou morrendo de fome. Ninguém espera que isso seja literal.",
+    "orçamento": "Orçamento é um plano de quanto dinheiro entra e quanto sai em um período. Ele ajuda a não gastar mais do que se ganha.",
+    "juros": "Juros são o valor cobrado ou pago pelo uso do dinheiro emprestado. Quem pede emprestado paga juros para quem emprestou.",
+    "consciência": "Consciência é a capacidade de perceber a si mesmo e o mundo ao redor. Também significa entender o que é certo ou errado.",
+    "empatia": "Empatia é a capacidade de se colocar no lugar do outro e entender o que ele sente. Ela ajuda a conversar e a respeitar as pessoas.",
+    "sustentabilidade": "Sustentabilidade é usar os recursos da natureza sem acabar com eles para as próximas gerações. Reciclar e economizar água são exemplos.",
+    "tecnologia": "Tecnologia é o conjunto de conhecimentos e ferramentas criados para resolver problemas e facilitar a vida. O celular é um exemplo de tecnologia.",
+    "dedução": "Dedução é chegar a uma conclusão a partir de regras gerais e fatos conhecidos. Se todo mamífero respira ar, e o cachorro é mamífero, então o cachorro respira ar.",
+    "probabilidade": "Probabilidade é a chance de algo acontecer, medida de zero a um. Quanto mais perto de um, mais provável é o acontecimento.",
+    "fração": "Fração representa uma ou mais partes de um inteiro dividido igualmente. Em um meio, por exemplo, uma parte de duas é a metade.",
+    "porcentagem": "Porcentagem é uma fração cuja base é cem. Dez por cento de cem é dez, porque dez é um décimo de cem.",
+    "substância": "Substância é um tipo de matéria com composição fixa, como a água ou o sal. Misturas são formadas por mais de uma substância.",
+    "geografia": "Geografia é a ciência que estuda o espaço onde vivemos, o relevo, o clima, a população e a relação das pessoas com o território.",
+    "história": "História é o estudo do passado humano, com base em documentos, objetos e relatos. Ela ajuda a entender como o mundo chegou até hoje.",
+}
+EXPL_Q = ["o que é {w}?", "{w} é o quê?", "o que quer dizer {w}?", "o que significa {w}?", "explica {w} pra mim",
+          "não entendi {w}, explica", "como assim {w}?", "me explica o que é {w}"]
+for w, d in DEFS.items():
+    for t in EXPL_Q:
+        for _ in range(2):
+            POOL.append(("definicao", noisy(t.format(w=w)), d))
+
+CLARIFY_Q = ["mais como assim, explica?", "mais como assim?", "como assim?", "não entendi", "não entendi nada",
+             "explica melhor", "explica de novo", "pode explicar de outro jeito?", "não entendi, explica mais simples",
+             "explica mais simples", "fala mais simples", "não ficou claro", "não compreendi", "como assim, explica"]
+CLARIFY_A = ["Claro! Vou explicar de outro jeito. Me diz qual parte você não entendeu, que eu tento de novo com palavras mais simples.",
+             "Vou tentar mais simples. Qual parte ficou confusa para você? Me diz e eu explico só ela.",
+             "Desculpa, fui confuso. Vou explicar de novo com frases curtas. Qual era a parte que não entendeu?"]
+for _ in range(400):
+    POOL.append(("clarifica", noisy(R.choice(CLARIFY_Q)), R.choice(CLARIFY_A)))
+
+# ------------------------------------------------------------------ v4: emojis e curiosidades
+EMOJI_PAIRS = [
+    (["estou feliz", "tô muito feliz", "hoje foi um dia ótimo"], "Que alegria! 😄 Conta mais, o que aconteceu?"),
+    (["tô triste", "estou triste", "to chateado"], "Sinto muito 💙 Quer me contar o que aconteceu?"),
+    (["estou com medo", "tô com medo"], "Calma, respira fundo 🫂 Quer conversar sobre isso?"),
+    (["tô com sono", "estou com sono"], "Dá um descanso pra você 😴 Boa noite!"),
+    (["bom dia", "bom dia!"], "Bom dia! ☀️ Como posso ajudar hoje?"),
+    (["boa noite"], "Boa noite! 🌙 Descansa bem."),
+    (["valeu", "obrigado", "obrigada"], "De nada! 🙌"),
+    (["parabéns", "consegui passar na prova"], "Parabéns! 🎉 Muito bem!"),
+    (["kkkk", "haha", "rsrs"], "Kkkk 😂 Essa foi boa!"),
+    (["você é legal", "você é fofo"], "Obrigado! 🥰"),
+    (["vou jogar bola", "vou treinar"], "Boa! ⚽ Aproveita o treino!"),
+    (["gato ou cachorro?", "qual melhor, gato ou cachorro?"], "Depende de quem é você! 🐱🐶 Os dois são ótimos."),
+    (["gosto de pizza", "amo pizza"], "Pizza é uma ótima escolha 🍕"),
+    (["gosto de café", "adoro café"], "Café é o combustível dos dias difíceis ☕"),
+    (["vou viajar", "vou pra praia"], "Boa viagem! 🏖️ Aproveita o sol."),
+    (["saudades", "tô com saudade"], "Saudade é um sentimento bonito 💛 Quer falar sobre quem você sente falta?"),
+    (["que calor", "tá calor demais"], "Hidrata aí! 🥤 Calor pede água."),
+    (["tô com fome", "estou com fome"], "Hora de comer! 🍽️ Que tal um lanche?"),
+    (["vou dormir", "boa noite, vou dormir"], "Sonha com coisas boas! 🌙✨"),
+    (["você gosta de música?", "qual sua música favorita?"], "Gosto de pensar em música como padrões que se repetem 🎵"),
+]
+for qs, a in EMOJI_PAIRS:
+    for q in qs:
+        for _ in range(12):
+            POOL.append(("emoji", noisy(q), a))
+
+CURIOS = [
+    ("me conta um fato louco", "Polvos têm três corações e sangue azul! 🐙"),
+    ("me fala uma curiosidade", "Mel nunca estraga: já acharam potes com mais de três mil anos ainda bons. 🍯"),
+    ("fato curioso", "Uma banana é radioativa, de leve, por causa do potássio. 🍌"),
+    ("algo maluco", "Os flamingos ficam cor-de-rosa por causa do que comem. 🦩"),
+    ("conta outra curiosidade", "A Lua se afasta da Terra alguns centímetros por ano. 🌙"),
+    ("me surpreende", "Um raio é cinco vezes mais quente que a superfície do Sol. ⚡"),
+    ("qual o animal mais estranho?", "O ornitorrinco bota ovos e tem bico de pato. 🦆"),
+    ("tem algum fato sobre o espaço?", "Num dia em Vênus dura mais que um ano de lá. 🪐"),
+    ("me fala de dinossauro", "Os dinossauros existiram por mais de 160 milhões de anos. 🦖"),
+    ("me conta algo sobre o corpo humano", "Seu corpo tem cerca de 37 trilhões de células. 🧬"),
+    ("fato sobre oceano", "Mais de 80% do oceano ainda não foi explorado. 🌊"),
+    ("me conta algo doido", "Existe uma nuvem que pesa cerca de 500 toneladas. ☁️"),
+    ("qual o bicho mais forte?", "A formiga consegue carregar até 50 vezes o próprio peso. 🐜"),
+    ("me conta uma curiosidade do Brasil", "O Brasil tem a maior área de floresta tropical do mundo, a Amazônia. 🌳"),
+    ("algo sobre computador", "O primeiro computador ocupava uma sala inteira. 💻"),
+    ("me fala de planeta", "Saturno é tão leve que boiaria numa banheira gigante. 🪐"),
+    ("uma piada maluca", "Por que o pão ficou triste? Porque foi deixado pra torrar sozinho. 🍞"),
+    ("manda uma piada de animal", "O que o peixe disse pro outro? Nada. 🐟"),
+]
+for q, a in CURIOS:
+    for _ in range(14):
+        POOL.append(("curiosidade", noisy(q), a))
+
 # ------------------------------------------------------------------ conversas montadas
 NOMES = ["Lucas", "Ana", "João", "Maria", "Pedro", "Gabi", "Caio", "Bia", "Rafa", "Davi", "Júlia", "Léo", "Sofia", "Enzo", "Lara"]
 

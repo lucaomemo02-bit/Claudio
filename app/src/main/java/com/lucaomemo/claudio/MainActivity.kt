@@ -18,6 +18,9 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.content.Intent
+import android.net.Uri
+import java.net.URLEncoder
 import java.security.SecureRandom
 
 class MainActivity : Activity() {
@@ -29,6 +32,7 @@ class MainActivity : Activity() {
     private lateinit var scroll: ScrollView
     private lateinit var input: EditText
     private lateinit var status: TextView
+    private lateinit var logo: ImageView
     private lateinit var flashView: TextView
     private lateinit var overlay: FrameLayout
     private lateinit var dim: View
@@ -162,10 +166,82 @@ class MainActivity : Activity() {
         if (!sheetOpen) return
         sheetOpen = false
         hideKeyboard()
-        dim.animate().alpha(0f).setDuration(200).start()
+        if (!drawerOpen) dim.animate().alpha(0f).setDuration(200).start()
         sheet.animate().translationY(sheetH()).setDuration(220).withEndAction {
-            if (!sheetOpen) overlay.visibility = View.GONE
+            if (!sheetOpen && !drawerOpen) overlay.visibility = View.GONE
         }.start()
+    }
+
+    private var drawerOpen = false
+    private lateinit var drawer: LinearLayout
+
+    private fun drawerW(): Int = (resources.displayMetrics.widthPixels * 0.8f).toInt()
+
+    private fun openDrawerView() {
+        refreshDrawer()
+        drawerOpen = true
+        overlay.visibility = View.VISIBLE
+        if (!sheetOpen) {
+            dim.alpha = 0f
+            dim.animate().alpha(1f).setDuration(200).start()
+        }
+        drawer.translationX = -drawerW().toFloat()
+        drawer.animate().translationX(0f).setDuration(260).start()
+    }
+
+    private fun closeDrawerView() {
+        if (!drawerOpen) return
+        drawerOpen = false
+        if (!sheetOpen) dim.animate().alpha(0f).setDuration(200).start()
+        drawer.animate().translationX(-drawerW().toFloat()).setDuration(220).withEndAction {
+            if (!drawerOpen && !sheetOpen) overlay.visibility = View.GONE
+        }.start()
+    }
+
+    private fun refreshDrawer() {
+        drawer.removeAllViews()
+        val head = LinearLayout(this)
+        head.orientation = LinearLayout.HORIZONTAL
+        head.gravity = Gravity.CENTER_VERTICAL
+        val logo = ImageView(this)
+        logo.setImageResource(R.mipmap.ic_launcher)
+        head.addView(logo, LinearLayout.LayoutParams(dp(32), dp(32)))
+        val t = label("CLAUDIO", 20f, Color.WHITE)
+        t.setTypeface(Typeface.DEFAULT_BOLD)
+        val tlp = LinearLayout.LayoutParams(WRAP, WRAP)
+        tlp.marginStart = dp(10)
+        head.addView(t, tlp)
+        val hlp = LinearLayout.LayoutParams(MATCH, WRAP)
+        hlp.topMargin = dp(40)
+        hlp.bottomMargin = dp(16)
+        drawer.addView(head, hlp)
+
+        drawer.addView(button("＋  Nova conversa") { closeDrawerView(); startNewChat() })
+        drawer.addView(label("Recentes", 13f, Color.GRAY).also { it.setPadding(dp(4), dp(18), 0, dp(6)) })
+
+        val col = LinearLayout(this)
+        col.orientation = LinearLayout.VERTICAL
+        for (c in chats.sortedByDescending { it.updated }) {
+            val row = label(c.title, 16f, Color.WHITE)
+            row.maxLines = 1
+            row.setPadding(dp(12), dp(12), dp(12), dp(12))
+            if (c === current) row.background = rounded("#2C2C2E", 12)
+            row.setOnClickListener { closeDrawerView(); switchTo(c) }
+            row.setOnLongClickListener { chatOptions(c); true }
+            col.addView(row, LinearLayout.LayoutParams(MATCH, WRAP))
+        }
+        val list = ScrollView(this)
+        list.addView(col)
+        drawer.addView(list, LinearLayout.LayoutParams(MATCH, 0, 1f))
+
+        val cfg = LinearLayout(this)
+        cfg.orientation = LinearLayout.HORIZONTAL
+        cfg.gravity = Gravity.CENTER_VERTICAL
+        cfg.setPadding(dp(8), dp(12), dp(8), dp(12))
+        cfg.addView(gearView(40))
+        cfg.addView(label("Configurações", 16f, Color.WHITE).also { it.setPadding(dp(4), 0, 0, 0) })
+        cfg.setOnClickListener { closeDrawerView(); openSettings() }
+        drawer.addView(cfg, LinearLayout.LayoutParams(MATCH, WRAP))
     }
 
     private fun hideKeyboard() {
@@ -214,7 +290,7 @@ class MainActivity : Activity() {
         header.gravity = Gravity.CENTER_VERTICAL
         header.setPadding(dp(4), dp(10), dp(4), dp(6))
         header.addView(iconButton("☰", 22f) { openChats() }, LinearLayout.LayoutParams(dp(48), dp(48)))
-        val logo = ImageView(this)
+        logo = ImageView(this)
         logo.setImageResource(R.mipmap.ic_launcher)
         header.addView(logo, LinearLayout.LayoutParams(dp(36), dp(36)))
         val title = label("CLAUDIO", 20f, Color.WHITE)
@@ -233,9 +309,18 @@ class MainActivity : Activity() {
         scroll = ScrollView(this)
         chatBox = LinearLayout(this)
         chatBox.orientation = LinearLayout.VERTICAL
-        chatBox.setPadding(dp(12), dp(4), dp(12), dp(12))
+        chatBox.setPadding(dp(12), dp(4), dp(12), dp(56))
         scroll.addView(chatBox, LinearLayout.LayoutParams(MATCH, WRAP))
-        root.addView(scroll, LinearLayout.LayoutParams(MATCH, 0, 1f))
+        val sFrame = FrameLayout(this)
+        sFrame.addView(scroll, FrameLayout.LayoutParams(MATCH, MATCH))
+        // degrade escuro sobre o fim das mensagens: as mensagens somem suavemente antes da barra
+        val fade = View(this)
+        fade.background = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(Color.parseColor("#00000000"), Color.parseColor("#F2000000"))
+        )
+        sFrame.addView(fade, FrameLayout.LayoutParams(MATCH, dp(56), Gravity.BOTTOM))
+        root.addView(sFrame, LinearLayout.LayoutParams(MATCH, 0, 1f))
 
         val bottom = LinearLayout(this)
         bottom.orientation = LinearLayout.HORIZONTAL
@@ -244,6 +329,7 @@ class MainActivity : Activity() {
         // efeito vidro: fundo escuro translucido com borda de cima arredondada
         val glass = GradientDrawable()
         glass.setColor(Color.parseColor("#D9101012"))
+        glass.setStroke(dp(1), Color.parseColor("#3DFFFFFF"))
         glass.cornerRadii = floatArrayOf(dp(22).toFloat(), dp(22).toFloat(), dp(22).toFloat(), dp(22).toFloat(), 0f, 0f, 0f, 0f)
         bottom.background = glass
         input = EditText(this)
@@ -298,7 +384,7 @@ class MainActivity : Activity() {
         overlay.visibility = View.GONE
         dim = View(this)
         dim.setBackgroundColor(Color.parseColor("#B3000000"))
-        dim.setOnClickListener { closeSheet() }
+        dim.setOnClickListener { if (drawerOpen) closeDrawerView() else closeSheet() }
         overlay.addView(dim, FrameLayout.LayoutParams(MATCH, MATCH))
         sheet = LinearLayout(this)
         sheet.orientation = LinearLayout.VERTICAL
@@ -306,9 +392,27 @@ class MainActivity : Activity() {
         sheet.setPadding(dp(16), dp(10), dp(16), dp(16))
         sheet.isClickable = true
         overlay.addView(sheet, FrameLayout.LayoutParams(MATCH, sheetH().toInt(), Gravity.BOTTOM))
+        drawer = LinearLayout(this)
+        drawer.orientation = LinearLayout.VERTICAL
+        drawer.setBackgroundColor(Color.parseColor("#111113"))
+        drawer.setPadding(dp(16), 0, dp(16), dp(16))
+        drawer.isClickable = true
+        drawer.translationX = -drawerW().toFloat()
+        overlay.addView(drawer, FrameLayout.LayoutParams(drawerW(), MATCH, Gravity.START))
         frame.addView(overlay, FrameLayout.LayoutParams(MATCH, MATCH))
 
         setContentView(frame)
+    }
+
+    // a estrela do logo gira enquanto o CLAUDIO responde
+    private fun spinStep() {
+        if (!busy) {
+            logo.animate().rotation(0f).setDuration(200).start()
+            return
+        }
+        logo.animate().rotationBy(360f).setDuration(1200)
+            .setInterpolator(android.view.animation.LinearInterpolator())
+            .withEndAction { spinStep() }.start()
     }
 
     private fun updateStatus() {
@@ -355,11 +459,11 @@ class MainActivity : Activity() {
         if (!fromUser && idx >= 0) {
             val acts = LinearLayout(this)
             acts.orientation = LinearLayout.HORIZONTAL
+            acts.tag = "acts"
             acts.addView(smallAction("Resumo") { showSummary(idx) })
-            val up = smallAction("👍") { vote(idx, true, acts) }
-            val down = smallAction("👎") { vote(idx, false, acts) }
-            acts.addView(up)
-            acts.addView(down)
+            acts.addView(smallAction("👍") { vote(idx, true, acts) })
+            acts.addView(smallAction("👎") { vote(idx, false, acts) })
+            if (msg == "...") acts.visibility = View.GONE
             wrap.addView(acts)
         }
 
@@ -494,47 +598,8 @@ class MainActivity : Activity() {
     }
 
     private fun openChats() {
-        val box = LinearLayout(this)
-        box.orientation = LinearLayout.VERTICAL
-        box.addView(button("＋  Nova conversa") { closeSheet(); startNewChat() })
-
-        for (c in chats.sortedByDescending { it.updated }) {
-            val row = LinearLayout(this)
-            row.orientation = LinearLayout.VERTICAL
-            row.background = rounded(if (c === current) "#2C2C2E" else "#242426", 14)
-            row.setPadding(dp(14), dp(12), dp(14), dp(12))
-            val t = label((if (c === current) "● " else "") + c.title, 16f, Color.WHITE)
-            t.maxLines = 1
-            t.setPadding(0, 0, 0, 0)
-            row.addView(t)
-            val sub = label("${c.msgs.size} mensagens", 12f, Color.GRAY)
-            sub.setPadding(0, 0, 0, 0)
-            row.addView(sub)
-            row.setOnClickListener { closeSheet(); switchTo(c) }
-            row.setOnLongClickListener { chatOptions(c); true }
-            val lp = LinearLayout.LayoutParams(MATCH, WRAP)
-            lp.topMargin = dp(8)
-            box.addView(row, lp)
-        }
-
-        val hint = label("Segure uma conversa para renomear ou apagar.", 12f, Color.GRAY)
-        hint.gravity = Gravity.CENTER
-        box.addView(hint)
-
-        box.addView(divider())
-        val cfg = LinearLayout(this)
-        cfg.orientation = LinearLayout.HORIZONTAL
-        cfg.gravity = Gravity.CENTER_VERTICAL
-        cfg.background = rounded("#2C2C2E", 14)
-        cfg.setPadding(dp(10), dp(4), dp(14), dp(4))
-        cfg.addView(gearView(40))
-        val cfgLabel = label("Configurações", 16f, Color.WHITE)
-        cfgLabel.setPadding(dp(4), 0, 0, 0)
-        cfg.addView(cfgLabel)
-        cfg.setOnClickListener { openSettings() }
-        box.addView(cfg, LinearLayout.LayoutParams(MATCH, WRAP))
-
-        showSheet("Conversas", box)
+        if (sheetOpen) closeSheet()
+        openDrawerView()
     }
 
     private fun chatOptions(c: ChatStore.Chat) {
@@ -606,7 +671,9 @@ class MainActivity : Activity() {
 
         input.setText("")
         addBubble(text, true)
-        val mem = Extras.memoryReply(this, text)
+        val isClarify = Regex("(mais )?como assim|explica|não entendi|nao entendi|o que (isso )?quer dizer|não ficou claro", RegexOption.IGNORE_CASE).containsMatchIn(text)
+        val prevA = if (chat.msgs.size >= 2 && chat.msgs[chat.msgs.size - 2].first == "assistant") chat.msgs[chat.msgs.size - 2].second else null
+        val mem = if (isClarify && prevA != null) "Vou repetir mais devagar: " + prevA else Extras.memoryReply(this, text)
         if (mem != null) {
             val idx = chat.msgs.size
             chat.msgs.add("assistant" to mem)
@@ -620,6 +687,7 @@ class MainActivity : Activity() {
         val bot = addBubble("...", false)
         updateStatus()
         busy = true
+        spinStep()
         val snapshot = ArrayList(chat.msgs)
 
         Thread {
@@ -638,16 +706,7 @@ class MainActivity : Activity() {
                 }
                 if (chat === current) {
                     bot.text = reply
-                    // botoes de resumo/avaliacao aparecem so depois da resposta
-                    val wrapView = bot.parent as? LinearLayout
-                    if (wrapView != null && wrapView.childCount == 1) {
-                        val acts = LinearLayout(this)
-                        acts.orientation = LinearLayout.HORIZONTAL
-                        acts.addView(smallAction("Resumo") { showSummary(botIdx) })
-                        acts.addView(smallAction("👍") { vote(botIdx, true, acts) })
-                        acts.addView(smallAction("👎") { vote(botIdx, false, acts) })
-                        wrapView.addView(acts)
-                    }
+                    (bot.parent as? LinearLayout)?.findViewWithTag<View>("acts")?.visibility = View.VISIBLE
                 }
                 busy = false
                 scrollDown()
@@ -744,19 +803,7 @@ class MainActivity : Activity() {
     private fun showTeach() {
         val box = LinearLayout(this)
         box.orientation = LinearLayout.VERTICAL
-        box.addView(label("Enviar direto para o treino (GitHub)", 14f, Color.LTGRAY))
-        val tok = EditText(this)
-        tok.setTextColor(Color.WHITE)
-        tok.hint = if (Extras.getToken(this).isEmpty()) "Cole seu token do GitHub" else "Token salvo (cole outro para trocar)"
-        tok.setHintTextColor(Color.GRAY)
-        tok.setPadding(dp(14), dp(12), dp(14), dp(12))
-        tok.background = rounded("#2C2C2E", 14)
-        box.addView(tok, LinearLayout.LayoutParams(MATCH, WRAP))
-        box.addView(button("Salvar token") {
-            val t = tok.text.toString().trim()
-            if (t.isNotEmpty()) { Extras.setToken(this, t); hideKeyboard(); flash("Token salvo.") }
-        })
-        box.addView(button("Enviar exemplos para treinar") { confirmSendToTrain() })
+        box.addView(button("Enviar para o treino") { confirmSendToTrain() })
         box.addView(label("Pergunta", 14f, Color.LTGRAY))
         val q = EditText(this)
         q.setTextColor(Color.WHITE)
@@ -833,11 +880,12 @@ class MainActivity : Activity() {
     }
 
     private fun confirmSendToTrain() {
-        if (Extras.getToken(this).isEmpty()) { flash("Salve o token do GitHub primeiro"); return }
+        val pend = Extras.pendingText(this)
+        if (pend.isBlank()) { flash("Nada novo para enviar"); return }
         val box = LinearLayout(this)
         box.orientation = LinearLayout.VERTICAL
-        box.addView(label("Isso manda ${Extras.teachCount(this)} exemplos para o repo e começa um treino de cerca de 1h30. Quer enviar?", 14f, Color.WHITE))
-        box.addView(button("Sim, enviar e treinar") {
+        box.addView(label("Vou abrir o GitHub com os exemplos novos já escritos. Você só toca em Commit changes.", 14f, Color.WHITE))
+        box.addView(button("Abrir o GitHub") {
             closeSheet()
             sendToTrain()
         })
@@ -846,18 +894,29 @@ class MainActivity : Activity() {
     }
 
     private fun sendToTrain() {
-        val token = Extras.getToken(this)
-        val text = Extras.teachText(this)
-        if (text.isEmpty()) { flash("Nada ensinado ainda"); return }
-        flash("Enviando para o GitHub...")
-        Thread {
-            val msg = try {
-                Extras.pushTraining(token, "lucaomemo02-bit/Claudio", text)
-            } catch (e: Exception) {
-                "Sem conexão: ${e.message}"
-            }
-            runOnUiThread { flash(msg) }
-        }.start()
+        val full = Extras.pendingText(this)
+        if (full.isBlank()) { flash("Nada novo para enviar"); return }
+        val limit = 3000
+        var sent = full
+        var rest = ""
+        if (full.length > limit) {
+            val cut = full.lastIndexOf("\n\n", limit)
+            val end = if (cut > 0) cut else limit
+            sent = full.substring(0, end)
+            rest = full.substring(end)
+        }
+        val name = "data/app_" + System.currentTimeMillis() + ".txt"
+        val url = "https://github.com/lucaomemo02-bit/Claudio/new/main" +
+            "?filename=" + URLEncoder.encode(name, "UTF-8") +
+            "&value=" + URLEncoder.encode(sent, "UTF-8") +
+            "&message=" + URLEncoder.encode("[treinar] exemplos do app", "UTF-8")
+        Extras.setPending(this, rest)
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            flash(if (rest.isEmpty()) "Abra o GitHub e toque em Commit changes" else "Commit desta parte; depois envie o resto")
+        } catch (e: Exception) {
+            flash("Não consegui abrir o navegador")
+        }
     }
 
     private val TEACH_PROMPT = """Gere 50 conversas curtas em português do Brasil, exatamente neste formato, sem nada além disso:

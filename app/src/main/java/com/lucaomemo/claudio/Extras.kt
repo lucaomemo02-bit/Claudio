@@ -13,6 +13,7 @@ object Extras {
     private fun teachFile(c: Context) = File(c.filesDir, "ensinado.txt")
     private fun fbFile(c: Context) = File(c.filesDir, "avaliacoes.jsonl")
     private fun memFile(c: Context) = File(c.filesDir, "memoria.txt")
+    private fun pendFile(c: Context) = File(c.filesDir, "pendente.txt")
 
     fun usageToday(c: Context): Int {
         val p = prefs(c)
@@ -31,6 +32,7 @@ object Extras {
         val a2 = a.replace("\n", " ").trim()
         if (q2.isEmpty() || a2.isEmpty()) return
         teachFile(c).appendText("Usuário: $q2\nCLAUDIO: $a2\n\n")
+        pendFile(c).appendText("Usuário: $q2\nCLAUDIO: $a2\n\n")
     }
 
     /** Cola varias conversas de uma vez (formato Usuário: / CLAUDIO:). */
@@ -38,6 +40,7 @@ object Extras {
         val t = text.trim()
         if (!t.contains("Usuário:") || !t.contains("CLAUDIO:")) return false
         teachFile(c).appendText(t + "\n\n")
+        pendFile(c).appendText(t + "\n\n")
         return true
     }
 
@@ -111,43 +114,11 @@ object Extras {
         return null
     }
 
-    // ------------------------------------------------------------ envio direto para o treino (GitHub)
+    // ------------------------------------------------------------ envio para o treino (ainda nao enviado)
 
-    fun getToken(c: Context): String = prefs(c).getString("gh_token", "") ?: ""
+    fun pendingText(c: Context): String = if (pendFile(c).exists()) pendFile(c).readText() else ""
 
-    fun setToken(c: Context, t: String) {
-        prefs(c).edit().putString("gh_token", t.trim()).apply()
-    }
-
-    /** Grava data/ensinado_app.txt no repo. Commit com [treinar] = o GitHub treina sozinho. Bloqueante: chamar em thread. */
-    fun pushTraining(token: String, repo: String, content: String): String {
-        val url = "https://api.github.com/repos/$repo/contents/data/ensinado_app.txt"
-        fun req(method: String, body: String?): Pair<Int, String> {
-            val conn = java.net.URL(url).openConnection() as java.net.HttpURLConnection
-            conn.requestMethod = method
-            conn.setRequestProperty("Authorization", "Bearer $token")
-            conn.setRequestProperty("Accept", "application/vnd.github+json")
-            conn.connectTimeout = 15000
-            conn.readTimeout = 30000
-            if (body != null) {
-                conn.doOutput = true
-                conn.setRequestProperty("Content-Type", "application/json")
-                conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
-            }
-            val code = conn.responseCode
-            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-            val txt = stream?.bufferedReader()?.use { it.readText() } ?: ""
-            return Pair(code, txt)
-        }
-        val (gc, gb) = req("GET", null)
-        var sha: String? = null
-        if (gc == 200) sha = JSONObject(gb).getString("sha")
-        else if (gc != 404) return "O GitHub recusou ($gc). Confira o token."
-        val b64 = android.util.Base64.encodeToString(content.toByteArray(Charsets.UTF_8), android.util.Base64.NO_WRAP)
-        val body = JSONObject().put("message", "[treinar] exemplos ensinados no app").put("content", b64).put("branch", "main")
-        if (sha != null) body.put("sha", sha)
-        val (pc, _) = req("PUT", body.toString())
-        return if (pc in 200..299) "Enviado! O treino começou no GitHub."
-        else "Falhou ($pc). O token precisa de permissão Contents: leitura e escrita."
+    fun setPending(c: Context, t: String) {
+        if (t.isBlank()) pendFile(c).delete() else pendFile(c).writeText(t)
     }
 }

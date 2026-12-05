@@ -24,6 +24,13 @@ jobs:
         run: |
           git clone --depth 1 https://github.com/ggml-org/llama.cpp
           cp -r llama.cpp/examples/llama.android motor-app
+
+          # Corrige o caminho relativo do CMake
+          sed -i 's|set(LLAMA_SRC ${CMAKE_CURRENT_LIST_DIR}/../../../../../../)|set(LLAMA_SRC ${CMAKE_CURRENT_LIST_DIR}/../../../../../llama.cpp)|' \
+            motor-app/lib/src/main/cpp/CMakeLists.txt
+
+          echo "=== Caminho corrigido ==="
+          grep -n "LLAMA_SRC" motor-app/lib/src/main/cpp/CMakeLists.txt
       - name: Baixar o modelo CLAUDIO da aba Releases
         env:
           GH_TOKEN: ${{ github.token }}

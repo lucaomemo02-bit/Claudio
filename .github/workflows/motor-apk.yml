@@ -1,0 +1,39 @@
+name: APK com motor llama.cpp
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - name: NDK e CMake
+        run: sdkmanager "ndk;27.0.12077973" "cmake;3.22.1"
+      - name: Pegar o exemplo oficial do llama.cpp
+        run: |
+          git clone --depth 1 https://github.com/ggml-org/llama.cpp
+          cp -r llama.cpp/examples/llama.android motor-app
+      - name: Baixar o modelo CLAUDIO da aba Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          mkdir -p motor-app/app/src/main/assets
+          gh release download --pattern "claudio-qwen-q5_k_m.gguf" --dir motor-app/app/src/main/assets --clobber
+          ls -la motor-app/app/src/main/assets
+      - name: Compilar o APK
+        working-directory: motor-app
+        run: |
+          chmod +x gradlew 2>/dev/null || true
+          ./gradlew assembleDebug --no-daemon --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: claudio-motor-apk
+          path: motor-app/app/build/outputs/apk/debug/app-debug.apk

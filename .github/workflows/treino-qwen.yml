@@ -28,7 +28,7 @@ jobs:
       - name: Ajustar o Qwen (LoRA, CPU)
         env:
           EPOCHS: "1"
-          MAX_EX: "6000"
+          MAX_EX: "2000"
         run: python train/qwen_train.py
       - name: Compilar llama-quantize
         run: |

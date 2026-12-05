@@ -26,7 +26,9 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           mkdir -p motor-app/app/src/main/assets
-          gh release download --pattern "claudio-qwen-q5_k_m.gguf" --dir motor-app/app/src/main/assets --clobber
+          TAG=$(gh release list --limit 30 --json tagName -q '.[].tagName' | grep '^qwen-' | head -1)
+          echo "Release do modelo: $TAG"
+          gh release download "$TAG" --pattern "claudio-qwen-q5_k_m.gguf" --dir motor-app/app/src/main/assets --clobber
           ls -la motor-app/app/src/main/assets
       - name: Compilar o APK
         working-directory: motor-app

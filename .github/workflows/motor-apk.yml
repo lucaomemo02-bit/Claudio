@@ -24,13 +24,6 @@ jobs:
         run: |
           git clone --depth 1 https://github.com/ggml-org/llama.cpp
           cp -r llama.cpp/examples/llama.android motor-app
-
-          # Corrige o caminho relativo do CMake
-          sed -i 's|set(LLAMA_SRC ${CMAKE_CURRENT_LIST_DIR}/../../../../../../)|set(LLAMA_SRC ${CMAKE_CURRENT_LIST_DIR}/../../../../../llama.cpp)|' \
-            motor-app/lib/src/main/cpp/CMakeLists.txt
-
-          echo "=== Caminho corrigido ==="
-          grep -n "LLAMA_SRC" motor-app/lib/src/main/cpp/CMakeLists.txt
       - name: Baixar o modelo CLAUDIO da aba Releases
         env:
           GH_TOKEN: ${{ github.token }}
@@ -45,7 +38,20 @@ jobs:
         working-directory: motor-app
         run: |
           chmod +x gradlew 2>/dev/null || true
-          ./gradlew assembleDebug --no-daemon --stacktrace
+          set -o pipefail
+          ./gradlew assembleDebug --no-daemon --console=plain 2>&1 | tee build.log
+      - name: Resumo do erro (só aparece se falhar)
+        if: failure()
+        working-directory: motor-app
+        run: |
+          grep -n -E "What went wrong|Execution failed|error:|FAILURE|Could not|not found|No such file|undefined reference" -A6 build.log | head -100 || true
+      - name: Guardar o log completo da compilação
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: log-compilacao
+          path: motor-app/build.log
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
           name: claudio-motor-apk

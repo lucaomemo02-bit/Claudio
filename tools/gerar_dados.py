@@ -498,6 +498,34 @@ for q, a in CURIOS:
     for _ in range(14):
         POOL.append(("curiosidade", noisy(q), a))
 
+# ------------------------------------------------------------------ v5: 5 mil exemplos com palavras grandes e variacoes
+BIG_T = [
+    ("o que significa {w}?", "{d}"),
+    ("{w} quer dizer o quê?", "{d}"),
+    ("me explica {w}", "{d}"),
+    ("não entendi a palavra {w}", "{d}"),
+    ("pode explicar o que é {w}, por favor?", "{d}"),
+    ("como assim {w}?", "{d}"),
+    ("qual o sentido de {w}?", "{d}"),
+    ("{w}, o que é isso?", "{d}"),
+    ("você sabe o que é {w}?", "Sei sim. {d}"),
+    ("explica de forma simples: {w}", "{d}"),
+]
+for _ in range(5000 // 1):
+    pass
+BIG_CNT = 0
+for w, d in DEFS.items():
+    for t, a_t in BIG_T:
+        for _ in range(4):
+            q = noisy(t.format(w=w))
+            a = a_t.format(d=d)
+            POOL.append(("palavra_grande", q, a))
+            BIG_CNT += 1
+# frases com palavras grandes em contexto (pergunta e resposta curta)
+for w, d in DEFS.items():
+    POOL.append(("palavra_grande", noisy(f"qual a diferença entre {w} e nada?"), d))
+    POOL.append(("palavra_grande", noisy(f"palavra difícil: {w}"), d))
+
 # ------------------------------------------------------------------ conversas montadas
 NOMES = ["Lucas", "Ana", "João", "Maria", "Pedro", "Gabi", "Caio", "Bia", "Rafa", "Davi", "Júlia", "Léo", "Sofia", "Enzo", "Lara"]
 

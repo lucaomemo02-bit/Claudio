@@ -6,7 +6,7 @@ on:
     inputs:
       passos:
         description: "Passos de treino"
-        default: "4000"
+        default: "8000"
 permissions:
   contents: write
   actions: write
@@ -29,7 +29,7 @@ jobs:
           pip install numpy
           pip install torch --index-url https://download.pytorch.org/whl/cpu
       - run: python tools/gerar_dados.py
-      - run: python train/train.py --steps ${{ inputs.passos || '4000' }}
+      - run: python train/train.py --steps ${{ inputs.passos || '8000' }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

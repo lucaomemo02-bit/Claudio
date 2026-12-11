@@ -994,6 +994,9 @@ class MainActivity : Activity() {
                 scrollDown()
                 keepKeyboard()
             }
+        }.start()
+        keepKeyboard()
+    }
 
     private fun regenerate(idx: Int) {
         if (busy) { flash("Aguarde a resposta"); return }
@@ -1059,9 +1062,6 @@ class MainActivity : Activity() {
             return
         }
         generate(chat)
-    }
-        }.start()
-        keepKeyboard()
     }
 
     // ------------------------------------------------------------ configuracoes (dentro do painel de conversas)

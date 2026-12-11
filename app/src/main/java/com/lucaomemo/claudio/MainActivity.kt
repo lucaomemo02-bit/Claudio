@@ -2,6 +2,7 @@ package com.lucaomemo.claudio
 
 import android.app.Activity
 import android.content.ClipData
+import android.speech.tts.TextToSpeech
 import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.Color
@@ -18,7 +19,9 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.content.ContentValues
 import android.content.Intent
+import android.provider.MediaStore
 import android.net.Uri
 import java.net.URLEncoder
 import java.security.SecureRandom
@@ -137,7 +140,7 @@ class MainActivity : Activity() {
         val top = LinearLayout(this)
         top.orientation = LinearLayout.HORIZONTAL
         top.gravity = Gravity.CENTER_VERTICAL
-        val left = iconButton(if (back != null) "←" else "✕", 20f) {
+        val left = iconOnly(if (back != null) "back" else "close") {
             if (back != null) back() else closeSheet()
         }
         top.addView(left, LinearLayout.LayoutParams(dp(44), dp(44)))
@@ -188,6 +191,13 @@ class MainActivity : Activity() {
     }
 
     private var drawerOpen = false
+    private val REQ_IMG = 42
+    private val REQ_FILE = 43
+    private val REQ_CAM = 44
+    private var pendingImage: Uri? = null
+    private var cameraUri: Uri? = null
+    private lateinit var previewRow: LinearLayout
+    private var tts: TextToSpeech? = null
     private var tx0 = 0f
     private var ty0 = 0f
     private var swiped = false
@@ -266,7 +276,7 @@ class MainActivity : Activity() {
         hlp.bottomMargin = dp(16)
         drawer.addView(head, hlp)
 
-        drawer.addView(button("＋  Nova conversa") { closeDrawerView(); startNewChat() })
+        drawer.addView(iconRow("plus", "Nova conversa") { closeDrawerView(); startNewChat() })
         drawer.addView(label("Recentes", 13f, Color.GRAY).also { it.setPadding(dp(4), dp(18), 0, dp(6)) })
 
         val col = LinearLayout(this)
@@ -312,6 +322,9 @@ class MainActivity : Activity() {
         window.navigationBarColor = Color.BLACK
         buildUi()
         apiKey()
+        tts = TextToSpeech(this) { st ->
+            if (st == TextToSpeech.SUCCESS) tts?.language = java.util.Locale("pt", "BR")
+        }
 
         chats = ChatStore.load(this)
         if (chats.isEmpty()) chats.add(newChatObj())
@@ -339,7 +352,7 @@ class MainActivity : Activity() {
         header.orientation = LinearLayout.HORIZONTAL
         header.gravity = Gravity.CENTER_VERTICAL
         header.setPadding(dp(4), dp(10), dp(4), dp(6))
-        header.addView(iconButton("☰", 22f) { openChats() }, LinearLayout.LayoutParams(dp(48), dp(48)))
+        header.addView(iconOnly("menu") { openChats() }, LinearLayout.LayoutParams(dp(48), dp(48)))
         logo = ImageView(this)
         logo.setImageResource(R.mipmap.ic_launcher)
         header.addView(logo, LinearLayout.LayoutParams(dp(36), dp(36)))
@@ -348,7 +361,7 @@ class MainActivity : Activity() {
         val tlp = LinearLayout.LayoutParams(0, WRAP, 1f)
         tlp.marginStart = dp(10)
         header.addView(title, tlp)
-        header.addView(iconButton("＋", 24f) { startNewChat() }, LinearLayout.LayoutParams(dp(48), dp(48)))
+        header.addView(iconOnly("plus") { startNewChat() }, LinearLayout.LayoutParams(dp(48), dp(48)))
         root.addView(header)
 
         status = label(modelStatus, 12f, Color.GRAY)
@@ -389,6 +402,8 @@ class MainActivity : Activity() {
         input.maxLines = 4
         input.setPadding(dp(16), dp(10), dp(16), dp(10))
         input.background = rounded("#1C1C1E", 22)
+        val attach = iconOnly("clip") { showAttachMenu() }
+        bottom.addView(attach, LinearLayout.LayoutParams(dp(44), dp(48)))
         bottom.addView(input, LinearLayout.LayoutParams(0, WRAP, 1f))
         val send = TextView(this)
         send.text = "Enviar"
@@ -404,7 +419,16 @@ class MainActivity : Activity() {
         val slp = LinearLayout.LayoutParams(WRAP, dp(48))
         slp.marginStart = dp(8)
         bottom.addView(send, slp)
-        root.addView(bottom)
+        previewRow = LinearLayout(this)
+        previewRow.orientation = LinearLayout.HORIZONTAL
+        previewRow.gravity = Gravity.CENTER_VERTICAL
+        previewRow.setPadding(dp(14), dp(8), dp(14), 0)
+        previewRow.visibility = View.GONE
+        val bottomWrap = LinearLayout(this)
+        bottomWrap.orientation = LinearLayout.VERTICAL
+        bottomWrap.addView(previewRow)
+        bottomWrap.addView(bottom)
+        root.addView(bottomWrap)
         frame.addView(root, FrameLayout.LayoutParams(MATCH, MATCH))
 
         flashView = label("", 14f, Color.WHITE)
@@ -510,7 +534,7 @@ class MainActivity : Activity() {
         wrap.addView(tv, LinearLayout.LayoutParams(WRAP, WRAP))
 
         val copy = TextView(this)
-        copy.text = "⧉ Copiar"
+        copy.text = "Copiar"
         copy.textSize = 12f
         copy.setTextColor(Color.GRAY)
         copy.setPadding(dp(8), dp(4), dp(8), dp(2))
@@ -526,9 +550,11 @@ class MainActivity : Activity() {
             val acts = LinearLayout(this)
             acts.orientation = LinearLayout.HORIZONTAL
             acts.tag = "acts"
+            acts.addView(smallIcon("speaker") { speak(tv.text.toString()) })
+            acts.addView(smallIcon("up") { vote(idx, true, acts) })
+            acts.addView(smallIcon("down") { vote(idx, false, acts) })
+            acts.addView(smallIcon("reset") { regenerate(idx) })
             acts.addView(smallAction("Resumo") { showSummary(idx) })
-            acts.addView(smallAction("👍") { vote(idx, true, acts) })
-            acts.addView(smallAction("👎") { vote(idx, false, acts) })
             if (msg == "...") acts.visibility = View.GONE
             wrap.addView(acts)
         }
@@ -742,10 +768,269 @@ class MainActivity : Activity() {
 
     // ------------------------------------------------------------ enviar
 
+    private fun openImagePicker() {
+        val intent = Intent(Intent.ACTION_GET_CONTENT)
+        intent.type = "image/*"
+        startActivityForResult(intent, REQ_IMG)
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (resultCode != RESULT_OK) return
+        when (requestCode) {
+            REQ_IMG, REQ_FILE -> {
+                val u = data?.data
+                if (u != null) { pendingImage = u; refreshPreview() }
+            }
+            REQ_CAM -> {
+                val u = cameraUri
+                if (u != null) { pendingImage = u; refreshPreview() }
+            }
+        }
+    }
+
+    private fun showAttachMenu() {
+        val box = LinearLayout(this)
+        box.orientation = LinearLayout.VERTICAL
+        box.addView(iconRow("camera", "Câmera") { closeSheet(); openCamera() })
+        box.addView(iconRow("image", "Imagem") { closeSheet(); openImagePicker() })
+        box.addView(iconRow("file", "Arquivo") { closeSheet(); openFilePicker() })
+        showSheet("Anexar", box)
+    }
+
+    private fun openCamera() {
+        val values = ContentValues()
+        values.put(MediaStore.Images.Media.DISPLAY_NAME, "claudio_" + System.currentTimeMillis() + ".jpg")
+        values.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+        cameraUri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+        val i = Intent(MediaStore.ACTION_IMAGE_CAPTURE)
+        i.putExtra(MediaStore.EXTRA_OUTPUT, cameraUri)
+        try {
+            startActivityForResult(i, REQ_CAM)
+        } catch (e: Exception) {
+            flash("Nenhum app de câmera disponível")
+        }
+    }
+
+    private fun openFilePicker() {
+        val intent = Intent(Intent.ACTION_GET_CONTENT)
+        intent.type = "*/*"
+        startActivityForResult(intent, REQ_FILE)
+    }
+
+    private fun fileName(u: Uri): String {
+        contentResolver.query(u, null, null, null, null)?.use { c ->
+            val idx = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+            if (idx >= 0 && c.moveToFirst()) return c.getString(idx)
+        }
+        return u.lastPathSegment ?: "arquivo"
+    }
+
+    // previa do anexo acima da caixa de escrita (a barra cresce para caber)
+    private fun refreshPreview() {
+        previewRow.removeAllViews()
+        val u = pendingImage
+        if (u == null) {
+            previewRow.visibility = View.GONE
+            return
+        }
+        previewRow.visibility = View.VISIBLE
+        val mime = contentResolver.getType(u) ?: ""
+        if (mime.startsWith("image/")) {
+            val iv = ImageView(this)
+            iv.setImageURI(u)
+            iv.scaleType = ImageView.ScaleType.CENTER_CROP
+            previewRow.addView(iv, LinearLayout.LayoutParams(dp(72), dp(72)))
+        } else {
+            previewRow.addView(fileChip(fileName(u)), LinearLayout.LayoutParams(0, WRAP, 1f))
+        }
+        previewRow.addView(iconOnly("close") {
+            pendingImage = null
+            refreshPreview()
+        }, LinearLayout.LayoutParams(dp(40), dp(40)))
+    }
+
+    // teste: mostra a imagem no chat; o CLAUDIO ainda nao entende imagens
+    private fun sendImageTest(uri: Uri, text: String) {
+        val chat = current
+        if (chat.msgs.isEmpty()) chatBox.removeAllViews()
+        val mime = contentResolver.getType(uri) ?: ""
+        val lp = LinearLayout.LayoutParams(WRAP, WRAP)
+        lp.gravity = Gravity.END
+        lp.topMargin = dp(8)
+        if (mime.startsWith("image/")) {
+            val thumb = ImageView(this)
+            thumb.setImageURI(uri)
+            thumb.adjustViewBounds = true
+            thumb.maxWidth = dp(200)
+            thumb.maxHeight = dp(200)
+            chatBox.addView(thumb, lp)
+        } else {
+            chatBox.addView(fileChip(fileName(uri)).also {
+                it.background = rounded("#3A3A3C", 14)
+                it.setPadding(dp(14), dp(10), dp(14), dp(10))
+            }, lp)
+        }
+        if (text.isNotEmpty()) addBubble(text, true)
+        val userText = (if (text.isEmpty()) "" else text + " ") + "[imagem]"
+        chat.msgs.add("user" to userText)
+        val reply = "Recebi o anexo. Ainda não consigo ver imagens nem ler arquivos: esta entrada é só um teste."
+        val idx = chat.msgs.size
+        chat.msgs.add("assistant" to reply)
+        chat.updated = System.currentTimeMillis()
+        ChatStore.save(this, chats)
+        addBubble(reply, false, idx)
+        input.setText("")
+        scrollDown()
+    }
+
+    private fun ico(kind: String, size: Int = 22, color: Int = Color.WHITE): Ico =
+        Ico(this, kind, color).also { it.layoutParams = LinearLayout.LayoutParams(dp(size), dp(size)) }
+
+    private fun iconOnly(kind: String, onClick: () -> Unit): View =
+        Ico(this, kind).also {
+            it.setPadding(dp(10), dp(10), dp(10), dp(10))
+            it.setOnClickListener { onClick() }
+        }
+
+    private fun smallIcon(kind: String, onClick: () -> Unit): View =
+        Ico(this, kind, Color.GRAY).also {
+            it.setPadding(dp(4), dp(4), dp(4), dp(4))
+            it.layoutParams = LinearLayout.LayoutParams(dp(28), dp(28))
+            it.setOnClickListener { onClick() }
+        }
+
+    private fun iconRow(kind: String, text: String, bg: String = "#2C2C2E", color: Int = Color.WHITE, onClick: () -> Unit): LinearLayout {
+        val row = LinearLayout(this)
+        row.orientation = LinearLayout.HORIZONTAL
+        row.gravity = Gravity.CENTER_VERTICAL
+        row.background = rounded(bg, 14)
+        row.setPadding(dp(14), dp(12), dp(14), dp(12))
+        row.addView(ico(kind, 20, color))
+        val t = label(text, 16f, color)
+        t.setPadding(dp(10), 0, 0, 0)
+        row.addView(t)
+        row.setOnClickListener { onClick() }
+        val lp = LinearLayout.LayoutParams(MATCH, WRAP)
+        lp.topMargin = dp(8)
+        row.layoutParams = lp
+        return row
+    }
+
+    private fun fileChip(name: String): LinearLayout {
+        val row = LinearLayout(this)
+        row.orientation = LinearLayout.HORIZONTAL
+        row.gravity = Gravity.CENTER_VERTICAL
+        row.addView(ico("file", 18))
+        val t = label(name, 14f, Color.WHITE)
+        t.setPadding(dp(8), 0, 0, 0)
+        row.addView(t)
+        return row
+    }
+
+    private fun logStep(body: TextView, text: String) {
+        body.append("• " + text + "\n")
+    }
+
+    private fun generate(chat: ChatStore.Chat) {
+        val botIdx = chat.msgs.size
+        val bot = addBubble("...", false)
+        updateStatus()
+        busy = true
+        spinStep()
+        val snapshot = ArrayList(chat.msgs)
+
+        val stepsBox = LinearLayout(this)
+        stepsBox.orientation = LinearLayout.VERTICAL
+        val stepHead = TextView(this)
+        stepHead.text = "Passos"
+        stepHead.textSize = 12f
+        stepHead.setTextColor(Color.GRAY)
+        stepHead.setPadding(dp(4), dp(4), dp(4), dp(2))
+        val stepBody = TextView(this)
+        stepBody.textSize = 12f
+        stepBody.setTextColor(Color.parseColor("#9A9A9F"))
+        stepBody.setPadding(dp(4), 0, dp(4), dp(4))
+        stepHead.setOnClickListener {
+            val open = stepBody.visibility == View.VISIBLE
+            stepBody.visibility = if (open) View.GONE else View.VISIBLE
+            stepHead.text = "Passos"
+        }
+        stepsBox.addView(stepHead)
+        stepsBox.addView(stepBody)
+        (bot.parent as? LinearLayout)?.addView(stepsBox, 0)
+
+        val lastUser = snapshot.last().second
+        val t0 = System.currentTimeMillis()
+        logStep(stepBody, "Li sua pergunta: ${lastUser.length} letras")
+        logStep(stepBody, "Histórico: ${snapshot.size - 1} mensagens antes desta")
+        logStep(stepBody, if (Calc.tryCalc(lastUser) != null)
+            "Conta reconhecida: calculando no app, sem o modelo"
+        else
+            "Gerando a resposta com o modelo, letra por letra")
+
+        Thread {
+            var ok = true
+            val reply = try {
+                ClaudioEngine.chat(snapshot)
+            } catch (e: Throwable) {
+                ok = false
+                "Erro: ${e.message}"
+            }
+            runOnUiThread {
+                if (ok) {
+                    chat.msgs.add("assistant" to reply)
+                    chat.updated = System.currentTimeMillis()
+                    ChatStore.save(this, chats)
+                }
+                if (chat === current) {
+                    typeOut(bot, reply)
+                    (bot.parent as? LinearLayout)?.findViewWithTag<View>("acts")?.visibility = View.VISIBLE
+                }
+                logStep(stepBody, "Pronto: ${reply.length} letras em ${System.currentTimeMillis() - t0} ms")
+                stepBody.visibility = View.GONE
+                stepHead.text = "Passos"
+                busy = false
+                scrollDown()
+                keepKeyboard()
+            }
+
+    private fun regenerate(idx: Int) {
+        if (busy) { flash("Aguarde a resposta"); return }
+        if (idx != current.msgs.size - 1 || current.msgs[idx].first != "assistant" || current.msgs.size < 2) {
+            flash("Só dá para reiniciar a última resposta")
+            return
+        }
+        if (!Extras.canSend(this)) { flash("Limite de ${Extras.LIMIT} mensagens por dia. Volta amanhã."); return }
+        Extras.countSend(this)
+        current.msgs.removeAt(idx)
+        current.updated = System.currentTimeMillis()
+        ChatStore.save(this, chats)
+        render()
+        generate(current)
+    }
+
+    private fun speak(t: String) {
+        if (t == "...") { flash("Aguarde a resposta"); return }
+        tts?.speak(t, TextToSpeech.QUEUE_FLUSH, null, "claudio")
+    }
+
+    override fun onDestroy() {
+        tts?.shutdown()
+        super.onDestroy()
+    }
+
     private fun sendMessage() {
         val text = input.text.toString().trim()
-        if (text.isEmpty()) return
+        if (text.isEmpty() && pendingImage == null) return
         if (busy) { flash("Aguarde a resposta"); return }
+        val img = pendingImage
+        if (img != null) {
+            pendingImage = null
+            refreshPreview()
+            sendImageTest(img, text)
+            return
+        }
         if (!ClaudioEngine.ready) { flash("O modelo ainda está carregando"); return }
         if (!Extras.canSend(this)) { flash("Limite de ${Extras.LIMIT} mensagens por dia. Volta amanhã."); return }
         Extras.countSend(this)
@@ -773,35 +1058,8 @@ class MainActivity : Activity() {
             keepKeyboard()
             return
         }
-        val botIdx = chat.msgs.size
-        val bot = addBubble("...", false)
-        updateStatus()
-        busy = true
-        spinStep()
-        val snapshot = ArrayList(chat.msgs)
-
-        Thread {
-            var ok = true
-            val reply = try {
-                ClaudioEngine.chat(snapshot)
-            } catch (e: Throwable) {
-                ok = false
-                "Erro: ${e.message}"
-            }
-            runOnUiThread {
-                if (ok) {
-                    chat.msgs.add("assistant" to reply)
-                    chat.updated = System.currentTimeMillis()
-                    ChatStore.save(this, chats)
-                }
-                if (chat === current) {
-                    typeOut(bot, reply)
-                    (bot.parent as? LinearLayout)?.findViewWithTag<View>("acts")?.visibility = View.VISIBLE
-                }
-                busy = false
-                scrollDown()
-                keepKeyboard()
-            }
+        generate(chat)
+    }
         }.start()
         keepKeyboard()
     }
@@ -812,10 +1070,19 @@ class MainActivity : Activity() {
         val box = LinearLayout(this)
         box.orientation = LinearLayout.VERTICAL
 
+        box.addView(label("Modelo", 14f, Color.LTGRAY))
+        val cur = prefs.getString("modelo", "rapido")
+        box.addView(iconRow("bolt", if (cur == "rapido") "Rápido (CLAUDIO), em uso" else "Rápido (CLAUDIO)") {
+            prefs.edit().putString("modelo", "rapido").apply()
+            openSettings()
+        })
+        box.addView(iconRow("brain", "Especialista, em breve", "#2C2C2E", Color.GRAY) {
+            flash("Ainda não existe: precisa de outro modelo treinado.")
+        })
         val (up, down) = Extras.feedbackCounts(this)
         box.addView(label("Uso e treino", 14f, Color.LTGRAY))
         box.addView(label("Mensagens hoje: ${Extras.usageToday(this)} de ${Extras.LIMIT}", 14f, Color.WHITE))
-        box.addView(label("Avaliações: 👍 $up   👎 $down", 14f, Color.WHITE))
+        box.addView(label("Avaliações: $up curtidas, $down não curtidas", 14f, Color.WHITE))
         box.addView(label("Exemplos que você ensinou: ${Extras.teachCount(this)}", 14f, Color.WHITE))
         box.addView(button("Ensinar o CLAUDIO") { showTeach() })
         box.addView(button("Memória (${Extras.memoryList(this).size} coisas guardadas)") { showMemory() })

@@ -8,7 +8,8 @@
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="CLAUDIO"
-        android:theme="@android:style/Theme.Material.NoActionBar">
+        android:theme="@android:style/Theme.Material.NoActionBar"
+        android:usesCleartextTraffic="true">
 
         <activity
             android:name=".MainActivity"

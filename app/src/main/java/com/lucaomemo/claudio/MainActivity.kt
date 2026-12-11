@@ -197,6 +197,7 @@ class MainActivity : Activity() {
     private var pendingImage: Uri? = null
     private var cameraUri: Uri? = null
     private lateinit var previewRow: LinearLayout
+    private lateinit var modelChipLabel: TextView
     private var tts: TextToSpeech? = null
     private var tx0 = 0f
     private var ty0 = 0f
@@ -340,6 +341,7 @@ class MainActivity : Activity() {
         }.start()
 
         if (prefs.getBoolean("server_on", false)) startServer(null)
+        if (!prefs.getBoolean("boas_vindas", false)) showWelcome()
     }
 
     private fun buildUi() {
@@ -427,7 +429,25 @@ class MainActivity : Activity() {
         val bottomWrap = LinearLayout(this)
         bottomWrap.orientation = LinearLayout.VERTICAL
         bottomWrap.addView(previewRow)
+        val disclaimer = label("O CLAUDIO é uma IA e pode cometer erros.", 11f, Color.parseColor("#7A7A80"))
+        disclaimer.gravity = Gravity.CENTER
+        disclaimer.setPadding(dp(8), dp(2), dp(8), 0)
+        bottomWrap.addView(disclaimer)
         bottomWrap.addView(bottom)
+        val chip = LinearLayout(this)
+        chip.orientation = LinearLayout.HORIZONTAL
+        chip.gravity = Gravity.CENTER_VERTICAL
+        chip.setPadding(dp(14), 0, dp(14), dp(8))
+        modelChipLabel = label(modelName(), 12f, Color.GRAY)
+        modelChipLabel.setPadding(0, 0, dp(6), 0)
+        chip.addView(modelChipLabel)
+        val arrow = Ico(this, "back", Color.GRAY)
+        arrow.rotation = -90f
+        chip.addView(arrow, LinearLayout.LayoutParams(dp(10), dp(10)))
+        chip.setOnClickListener { showModelSheet() }
+        val chipLp = LinearLayout.LayoutParams(WRAP, WRAP)
+        chipLp.gravity = Gravity.END
+        bottomWrap.addView(chip, chipLp)
         root.addView(bottomWrap)
         frame.addView(root, FrameLayout.LayoutParams(MATCH, MATCH))
 
@@ -678,7 +698,7 @@ class MainActivity : Activity() {
     private fun render() {
         chatBox.removeAllViews()
         if (current.msgs.isEmpty()) {
-            addBubble("Oi! Eu sou o CLAUDIO. Escreva uma mensagem.", false)
+            addBubble(dayGreeting(), false)
         } else {
             for ((i, m) in current.msgs.withIndex()) addBubble(m.second, m.first == "user", i)
         }
@@ -942,21 +962,30 @@ class MainActivity : Activity() {
 
         val stepsBox = LinearLayout(this)
         stepsBox.orientation = LinearLayout.VERTICAL
+        val head = LinearLayout(this)
+        head.orientation = LinearLayout.HORIZONTAL
+        head.gravity = Gravity.CENTER_VERTICAL
+        head.background = rounded("#1C1C1E", 10)
+        head.setPadding(dp(10), dp(8), dp(10), dp(8))
         val stepHead = TextView(this)
-        stepHead.text = "Passos"
-        stepHead.textSize = 12f
-        stepHead.setTextColor(Color.GRAY)
-        stepHead.setPadding(dp(4), dp(4), dp(4), dp(2))
+        stepHead.text = "Pensando..."
+        stepHead.textSize = 13f
+        stepHead.setTextColor(Color.WHITE)
+        head.addView(stepHead, LinearLayout.LayoutParams(0, WRAP, 1f))
+        val headIco = Ico(this, "back", Color.GRAY)
+        headIco.rotation = 90f
+        head.addView(headIco, LinearLayout.LayoutParams(dp(14), dp(14)))
         val stepBody = TextView(this)
         stepBody.textSize = 12f
         stepBody.setTextColor(Color.parseColor("#9A9A9F"))
-        stepBody.setPadding(dp(4), 0, dp(4), dp(4))
-        stepHead.setOnClickListener {
+        stepBody.setPadding(dp(12), dp(6), dp(12), dp(4))
+        stepBody.visibility = View.VISIBLE
+        head.setOnClickListener {
             val open = stepBody.visibility == View.VISIBLE
             stepBody.visibility = if (open) View.GONE else View.VISIBLE
-            stepHead.text = "Passos"
+            headIco.rotation = if (open) -90f else 90f
         }
-        stepsBox.addView(stepHead)
+        stepsBox.addView(head)
         stepsBox.addView(stepBody)
         (bot.parent as? LinearLayout)?.addView(stepsBox, 0)
 
@@ -972,7 +1001,11 @@ class MainActivity : Activity() {
         Thread {
             var ok = true
             val reply = try {
-                ClaudioEngine.chat(snapshot)
+                val calcNow = Calc.tryCalc(lastUser)
+                if (calcNow != null) calcNow
+                else if (prefs.getBoolean("srv_on", false))
+                    Server.chat(prefs.getString("srv_url", "") ?: "", prefs.getString("srv_key", "") ?: "", snapshot)
+                else ClaudioEngine.chat(snapshot)
             } catch (e: Throwable) {
                 ok = false
                 "Erro: ${e.message}"
@@ -989,7 +1022,9 @@ class MainActivity : Activity() {
                 }
                 logStep(stepBody, "Pronto: ${reply.length} letras em ${System.currentTimeMillis() - t0} ms")
                 stepBody.visibility = View.GONE
-                stepHead.text = "Passos"
+                headIco.rotation = -90f
+                val segs = (System.currentTimeMillis() - t0) / 1000.0
+                stepHead.text = "Pensou por " + String.format(java.util.Locale.US, "%.1f", segs) + " s"
                 busy = false
                 scrollDown()
                 keepKeyboard()
@@ -1066,59 +1101,132 @@ class MainActivity : Activity() {
 
     // ------------------------------------------------------------ configuracoes (dentro do painel de conversas)
 
-    private fun openSettings() {
+    private fun dayGreeting(): String {
+        val d = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_WEEK)
+        val dia = when (d) {
+            2 -> "Boa segunda-feira"
+            3 -> "Boa terça-feira"
+            4 -> "Boa quarta-feira"
+            5 -> "Boa quinta-feira"
+            6 -> "Boa sexta-feira"
+            7 -> "Feliz sábado"
+            else -> "Feliz domingo"
+        }
+        return "$dia! Sou o CLAUDIO. Como posso ajudar?"
+    }
+
+    private fun showWelcome() {
         val box = LinearLayout(this)
         box.orientation = LinearLayout.VERTICAL
+        box.addView(label("Bem-vindo ao CLAUDIO", 20f, Color.WHITE).also { it.setTypeface(Typeface.DEFAULT_BOLD) })
+        box.addView(label("Sou uma IA feita do zero. Posso conversar, fazer contas simples e aprender com as suas correções.", 15f, Color.LTGRAY))
+        box.addView(label("O CLAUDIO é uma IA e pode cometer erros. Use o 👍 e o 👎 para me ensinar.", 13f, Color.GRAY))
+        box.addView(button("Começar") {
+            prefs.edit().putBoolean("boas_vindas", true).apply()
+            closeSheet()
+        })
+        showSheet("Boas-vindas", box)
+    }
 
-        box.addView(label("Modelo", 14f, Color.LTGRAY))
+    private fun showServerSheet() {
+        val box = LinearLayout(this)
+        box.orientation = LinearLayout.VERTICAL
+        val url = EditText(this)
+        url.setText(prefs.getString("srv_url", "http://87.106.100.187:8282/v1/chat"))
+        url.setTextColor(Color.WHITE)
+        url.setPadding(dp(14), dp(12), dp(14), dp(12))
+        url.background = rounded("#2C2C2E", 14)
+        val key = EditText(this)
+        key.setText(prefs.getString("srv_key", ""))
+        key.hint = "chave de API do servidor"
+        key.setHintTextColor(Color.GRAY)
+        key.setTextColor(Color.WHITE)
+        key.setPadding(dp(14), dp(12), dp(14), dp(12))
+        key.background = rounded("#2C2C2E", 14)
+        box.addView(label("Endereço", 13f, Color.LTGRAY))
+        box.addView(url, LinearLayout.LayoutParams(MATCH, WRAP))
+        box.addView(label("Chave", 13f, Color.LTGRAY))
+        box.addView(key, LinearLayout.LayoutParams(MATCH, WRAP))
+        val on = prefs.getBoolean("srv_on", false)
+        box.addView(iconRow("bolt", if (on) "Responder pelo servidor: ligado" else "Responder pelo servidor: desligado") {
+            prefs.edit().putBoolean("srv_on", !on).apply()
+            openSettings()
+        })
+        box.addView(button("Salvar") {
+            prefs.edit()
+                .putString("srv_url", url.text.toString().trim())
+                .putString("srv_key", key.text.toString().trim())
+                .apply()
+            hideKeyboard()
+            flash("Salvo.")
+            openSettings()
+        })
+        showSheet("Servidor de respostas", box) { openSettings() }
+    }
+
+    private fun modelName(): String =
+        if (prefs.getString("modelo", "rapido") == "rapido") "CLAUDIO rápido" else "Especialista"
+
+    private fun showModelSheet() {
         val cur = prefs.getString("modelo", "rapido")
+        val box = LinearLayout(this)
+        box.orientation = LinearLayout.VERTICAL
         box.addView(iconRow("bolt", if (cur == "rapido") "Rápido (CLAUDIO), em uso" else "Rápido (CLAUDIO)") {
             prefs.edit().putString("modelo", "rapido").apply()
-            openSettings()
+            modelChipLabel.text = modelName()
+            closeSheet()
         })
         box.addView(iconRow("brain", "Especialista, em breve", "#2C2C2E", Color.GRAY) {
             flash("Ainda não existe: precisa de outro modelo treinado.")
         })
+        showSheet("Modelo", box)
+    }
+
+    private fun section(t: String): TextView =
+        label(t, 13f, Color.LTGRAY).also { it.setPadding(dp(4), dp(14), 0, dp(4)) }
+
+    private fun openSettings() {
+        val box = LinearLayout(this)
+        box.orientation = LinearLayout.VERTICAL
+
+        box.addView(section("Modelo"))
+        box.addView(iconRow("bolt", "Modelo: " + modelName()) { showModelSheet() })
+        box.addView(iconRow("bolt", if (prefs.getBoolean("srv_on", false)) "Servidor de respostas: ligado" else "Servidor de respostas: desligado") { showServerSheet() })
+
+        box.addView(section("Treino e memória"))
         val (up, down) = Extras.feedbackCounts(this)
-        box.addView(label("Uso e treino", 14f, Color.LTGRAY))
         box.addView(label("Mensagens hoje: ${Extras.usageToday(this)} de ${Extras.LIMIT}", 14f, Color.WHITE))
         box.addView(label("Avaliações: $up curtidas, $down não curtidas", 14f, Color.WHITE))
         box.addView(label("Exemplos que você ensinou: ${Extras.teachCount(this)}", 14f, Color.WHITE))
-        box.addView(button("Ensinar o CLAUDIO") { showTeach() })
-        box.addView(button("Memória (${Extras.memoryList(this).size} coisas guardadas)") { showMemory() })
-        box.addView(button("Copiar dados de treino") {
+        box.addView(iconRow("plus", "Ensinar o CLAUDIO") { showTeach() })
+        box.addView(iconRow("brain", "Memória (${Extras.memoryList(this).size} coisas guardadas)") { showMemory() })
+        box.addView(iconRow("copy", "Copiar dados de treino") {
             val t = Extras.teachText(this)
             if (t.isEmpty()) flash("Ainda não tem nada ensinado") else copyToClip(t)
         })
 
-        box.addView(label("Chave de API", 14f, Color.LTGRAY))
+        box.addView(section("Servidor de API"))
         val keyView = label(apiKey(), 13f, Color.WHITE)
         keyView.typeface = Typeface.MONOSPACE
         keyView.setTextIsSelectable(true)
         box.addView(keyView)
-
         val row = LinearLayout(this)
         row.orientation = LinearLayout.HORIZONTAL
-        val copyBtn = button("Copiar") { copyToClip(keyView.text.toString()) }
-        val cp = LinearLayout.LayoutParams(0, WRAP, 1f)
-        cp.marginEnd = dp(6)
-        row.addView(copyBtn, cp)
-        val newBtn = button("Gerar nova") {
+        row.addView(button("Copiar chave") { copyToClip(keyView.text.toString()) },
+            LinearLayout.LayoutParams(0, WRAP, 1f).also { it.marginEnd = dp(6) })
+        row.addView(button("Gerar nova") {
             val k = newKey()
             prefs.edit().putString("api_key", k).apply()
             keyView.text = k
             flash("Chave nova gerada. A antiga deixou de valer.")
-        }
-        row.addView(newBtn, LinearLayout.LayoutParams(0, WRAP, 1f))
+        }, LinearLayout.LayoutParams(0, WRAP, 1f))
         box.addView(row)
 
-        box.addView(label("Servidor de API (porta ${ApiServer.PORT})", 14f, Color.LTGRAY))
         val urls = label("", 13f, Color.WHITE)
         urls.setTextIsSelectable(true)
         lateinit var toggle: TextView
-
         fun refresh() {
-            toggle.text = if (ApiServer.running) "Ligado  ·  toque para desligar" else "Desligado  ·  toque para ligar"
+            toggle.text = if (ApiServer.running) "Ligado - toque para desligar" else "Desligado - toque para ligar"
             urls.text = if (ApiServer.running) {
                 "Endereços (mesma rede Wi-Fi):\n" +
                     ApiServer.localIps().joinToString("\n") { "http://$it:${ApiServer.PORT}/v1/chat" }
@@ -1126,7 +1234,6 @@ class MainActivity : Activity() {
                 "Servidor desligado"
             }
         }
-
         toggle = button("") {
             if (ApiServer.running) {
                 stopServer()
@@ -1142,21 +1249,8 @@ class MainActivity : Activity() {
         refresh()
         box.addView(urls)
 
-        box.addView(label("Exemplo de uso", 12f, Color.LTGRAY))
-        val ex = label(
-            """curl -X POST http://IP:8080/v1/chat \
- -H "Authorization: Bearer SUA_CHAVE" \
- -H "Content-Type: application/json" \
- -d '{"message":"Oi!"}'""",
-            11f, Color.GRAY
-        )
-        ex.typeface = Typeface.MONOSPACE
-        ex.setTextIsSelectable(true)
-        box.addView(ex)
-
-        box.addView(label("Créditos", 14f, Color.LTGRAY))
+        box.addView(section("Sobre"))
         box.addView(label("Modelo base: Qwen2.5-0.5B-Instruct, © Qwen (Alibaba Cloud). Licença Apache 2.0.", 12f, Color.GRAY))
-        box.addView(label("Fonte: huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF", 12f, Color.GRAY))
         box.addView(label("O treino e o app do CLAUDIO são de lucaomemo02-bit.", 12f, Color.GRAY))
 
         showSheet("Configurações", box, light = true) { openChats() }

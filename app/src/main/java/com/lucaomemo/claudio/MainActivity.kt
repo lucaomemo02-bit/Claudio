@@ -328,8 +328,10 @@ class MainActivity : Activity() {
         }
 
         chats = ChatStore.load(this)
-        if (chats.isEmpty()) chats.add(newChatObj())
-        current = chats.maxByOrNull { it.updated } ?: chats[0]
+        chats.removeAll { it.msgs.isEmpty() }
+        current = newChatObj()
+        chats.add(0, current)
+        ChatStore.save(this, chats)
         render()
 
         Thread {
@@ -357,8 +359,8 @@ class MainActivity : Activity() {
         header.addView(iconOnly("menu") { openChats() }, LinearLayout.LayoutParams(dp(48), dp(48)))
         logo = ImageView(this)
         logo.setImageResource(R.mipmap.ic_launcher)
-        header.addView(logo, LinearLayout.LayoutParams(dp(36), dp(36)))
-        val title = label("CLAUDIO", 20f, Color.WHITE)
+        header.addView(logo, LinearLayout.LayoutParams(dp(46), dp(46)))
+        val title = label("CLAUDIO", 22f, Color.WHITE)
         title.setTypeface(Typeface.DEFAULT_BOLD)
         val tlp = LinearLayout.LayoutParams(0, WRAP, 1f)
         tlp.marginStart = dp(10)
@@ -969,14 +971,14 @@ class MainActivity : Activity() {
         head.setPadding(dp(10), dp(8), dp(10), dp(8))
         val stepHead = TextView(this)
         stepHead.text = "Pensando..."
-        stepHead.textSize = 13f
+        stepHead.textSize = 16f
         stepHead.setTextColor(Color.WHITE)
         head.addView(stepHead, LinearLayout.LayoutParams(0, WRAP, 1f))
         val headIco = Ico(this, "back", Color.GRAY)
         headIco.rotation = 90f
         head.addView(headIco, LinearLayout.LayoutParams(dp(14), dp(14)))
         val stepBody = TextView(this)
-        stepBody.textSize = 12f
+        stepBody.textSize = 14f
         stepBody.setTextColor(Color.parseColor("#9A9A9F"))
         stepBody.setPadding(dp(12), dp(6), dp(12), dp(4))
         stepBody.visibility = View.VISIBLE
@@ -1002,7 +1004,9 @@ class MainActivity : Activity() {
             var ok = true
             val reply = try {
                 val calcNow = Calc.tryCalc(lastUser)
+                val webQ = Wiki.queryFrom(lastUser)
                 if (calcNow != null) calcNow
+                else if (webQ != null) Wiki.answer(webQ)
                 else if (prefs.getBoolean("srv_on", false))
                     Server.chat(prefs.getString("srv_url", "") ?: "", prefs.getString("srv_key", "") ?: "", snapshot)
                 else ClaudioEngine.chat(snapshot)
